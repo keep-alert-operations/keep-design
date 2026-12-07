@@ -677,3 +677,97 @@ The plan criteria of the 2026-11-18 change (A1–A11) map onto these items as no
    creates a Global v1 alert with provider `grafana` and the rule link; a resolved
    member resolves it and keeps its severity; a missing label is a 422 naming
    `labels.<name>`. The v2 Grafana route is unchanged.
+
+## Keep assistant (REV-79)
+
+Check [Keep assistant](../specs/spec-assistant.md) and the REV-79 banners in alert
+operations 18 and 27, incident operations 9, tenant access 8, shared system contracts 9
+and 19, observability 4 and 7–9, and reliability operations 8, 10 and 12. The plan
+criteria of the 2026-12-07 change (A2–A19) map onto these items as noted.
+
+1. **Storage (A2).** Verify that migration 0072 creates the chat, message and proposal
+   tables with forced row-level security, exactly a `tenant_scope` policy for
+   `keep_api` and a `retention_scope` policy (select and delete) for the NOLOGIN role
+   `keep_assistant_retention`, and no grant to `keep_worker`; that it adds a nullable
+   `via` column to `configuration_activity`, `maintenance_revisions` and
+   `correlation_rule_revisions`; that a `keep_api` session in one tenant sees no rows
+   of another; and that the checksum ledger matches.
+2. **Off unless configured (A3).** Verify that without the `KEEP_ASSISTANT_*` settings
+   the status route answers `enabled: false`, every other assistant route answers 503
+   `assistant_not_configured`, the rail has no Assistant tile and Ctrl+/ does nothing,
+   and that an unusable setting logs one start-up warning without its value and leaves
+   the assistant off.
+3. **Both SDKs (A4).** Verify that the same scripted conversation, a search followed
+   by a proposal to assign four alerts, stores the same messages and proposal with the
+   OpenAI provider and with the Anthropic provider.
+4. **Nothing changes before approval (A5).** Verify that a turn proposing to assign
+   four alerts leaves their revisions, owners and activity unchanged and stores one
+   pending proposal whose items show the old and new Status and Owner.
+5. **Approval runs real commands (A6).** Verify that approving assigns the four
+   alerts, that each new activity entry names the user as the actor with `via`
+   `assistant` and the proposal id, that live updates advance, and that the response
+   reports four applied items.
+6. **One item can fail (A7).** Verify that when another user assigns one of the alerts
+   between proposal and approval, approval applies three items and reports the fourth
+   as not applied with `revision_conflict` and the current owner, which stays.
+7. **Retries (A8).** Verify that every assistant POST is idempotent by `command_id`:
+   a retried approve returns the stored result and applies each item once; an approve
+   interrupted after its second item stays `approving`, and a later retry, even after
+   60 minutes, finishes the rest and replays the first two from their receipts; a
+   retried message returns the stored turn without a second turn or proposal.
+8. **Every change operation (A9).** Verify that each of the 31 change operations of
+   spec section 3 can be proposed, that its preview's old values equal the stored
+   state, that approval makes exactly the previewed change, and that its history entry
+   shows "via assistant".
+9. **Roles at approval time (A10).** Verify that a viewer gets answers but no change
+   tools, and asking for a change creates no proposal; that a user whose role drops to
+   view between proposal and approval gets `forbidden` and nothing changes; and that an
+   ordinary user in Global can propose and approve.
+10. **Isolation (A11).** Verify that another user in the same tenant gets 404 for a
+    user's chats, messages and proposals, that a proposal approved through another
+    tenant's path is 404, and that read tools never return another tenant's rows.
+11. **Proposal lifecycle (A12).** Verify that cancel ends `cancelled`; that a first
+    approve after cancel, or more than 60 minutes after preparation, is 409
+    `proposal_not_pending` with nothing changed; that an `approving` proposal never
+    expires; that Prepare again builds a new proposal from current state; and that
+    Undo of an applied proposal builds the inverse proposal, which still needs
+    approval, while creates offer no Undo.
+12. **Never-list (A13).** Verify that no tool exists for deletes, operators, API keys,
+    grants, tenant settings, removing a panel or deleting a note, and that a call to an
+    unknown or forbidden tool name is refused inside the turn with nothing written.
+13. **Failures contained (A14).** Verify that with the model endpoint down or slow the
+    stream ends with `assistant_model_unavailable` within 90 seconds, the user's
+    message is kept and other routes keep answering; that a ninth concurrent turn in
+    one process gets 429 `assistant_busy` with Retry-After 10; that a second turn by
+    the same user while one runs gets 409 `assistant_turn_running`; and that a message
+    over 4,000 characters is rejected with 422.
+14. **Nothing sensitive logged (A15).** Verify that no log record of a turn contains
+    its message text, model text or CEL, or the endpoint address or key, and that the
+    `keep_assistant_*` metrics carry only closed labels.
+15. **Chats and retention (A16).** Verify that the list shows the user's chats in the
+    current tenant, newest first; that a chat whose last activity is more than 30 days
+    old is not listed and answers 404 even before it is deleted; that opening a chat
+    shows its messages and every card in its final state; that switching tenant shows
+    that tenant's chats; that no Keep route, query or job deletes chats; and that the
+    runbook's retention statement, run as `keep_assistant_retention`, deletes old
+    chats with their messages and proposals and keeps recent ones.
+16. **Panel and states (A17).** Verify the panel as in the approved mock: the rail
+    tile and Ctrl+/ toggle it; at 1,180px and wider it docks at 392px and the Feed
+    drops its Incident column, and below that it slides over the page; it shows the
+    screen it sees, working steps, change cards with old and new values, applied,
+    partial, cancelled and nothing-applied cards, the model-down state, a viewer's
+    answers, refusals, a long change folded after five items with Show all, Undo, the
+    chat list and the empty state. Verify that it is fully keyboard operable (focus
+    moves to the composer on open and back to the opener on close, Escape closes, the
+    log is announced politely) and respects reduced motion.
+17. **Visible results (A18).** Verify that after approval the changed Feed cells are
+    highlighted until the next approval or for 5 minutes; that the alert, incident,
+    preset, dashboard, maintenance and correlation history routes return the marker
+    and their timelines show "via assistant"; that correlation-rule change cards show
+    the evidence-reset or grouping warning when the edit causes it; and that Show in
+    Feed applies the CEL to the Feed without saving anything or putting it in the URL.
+18. **Real stack (A19).** Verify on an isolated database and search index, with a
+    local fake model endpoint in each provider mode, that a signed-in user can ask to
+    assign four firing alerts to themselves and approve, after which the Feed shows
+    them Acknowledged with highlighted cells and the alert history shows "via
+    assistant".

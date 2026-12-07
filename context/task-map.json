@@ -695,6 +695,12 @@
       ],
       "include_preamble": true
     },
+    "assistant": {
+      "path": "keep-design/specs/spec-assistant.md",
+      "authority": "normative",
+      "sections": [],
+      "include_preamble": true
+    },
     "reliability-gates": {
       "path": "keep-design/specs/spec-reliability-operations.md",
       "authority": "normative",
@@ -955,6 +961,14 @@
       "sections": [
         "Reliability",
         "Worker scope correction"
+      ],
+      "include_preamble": true
+    },
+    "verify-assistant": {
+      "path": "keep-design/verification/verification-plan.md",
+      "authority": "verification",
+      "sections": [
+        "Keep assistant (REV-79)"
       ],
       "include_preamble": true
     },
@@ -2248,6 +2262,71 @@
       ],
       "checks": [
         "Read API/domain/delivery guidance; test current grants, known revocations, trusted publication, expiry, tenant isolation and restore gates."
+      ]
+    },
+    {
+      "id": "assistant",
+      "area": "Product areas",
+      "title": "Keep assistant chats, proposals and approval",
+      "covers": "The in-product assistant: chats, questions, proposals and approval, history marker, chat retention, model endpoint configuration.",
+      "ask_like": [
+        "How does an assistant proposal get approved and applied?",
+        "How long are assistant chats kept?",
+        "Which model endpoint does the assistant call?"
+      ],
+      "aliases": [
+        "assistant",
+        "keep assistant",
+        "ai assistant",
+        "chat",
+        "proposal",
+        "via assistant",
+        "model endpoint",
+        "llm"
+      ],
+      "path_globs": [
+        "keep-api/src/keep/assistant/*.py",
+        "keep-frontend/src/components/assistant-*.tsx"
+      ],
+      "requires": [
+        "behavior"
+      ],
+      "orientation": [],
+      "sources": [
+        "assistant",
+        "verify-assistant"
+      ],
+      "evidence": [],
+      "related": [
+        {
+          "when": "Approved items, receipts, expected revisions or command results change.",
+          "topic": "shared-commands"
+        },
+        {
+          "when": "Who may ask or approve, or chat privacy between users, changes.",
+          "topic": "identity-access"
+        },
+        {
+          "when": "Turn or approval budgets, admission limits or model endpoint outages change.",
+          "topic": "reliability"
+        },
+        {
+          "when": "The panel, shortcut, cards or keyboard behavior change.",
+          "topic": "ui-behavior"
+        },
+        {
+          "when": "Chat or proposal tables, the via columns, RLS or the retention role change.",
+          "topic": "database"
+        }
+      ],
+      "repositories": [
+        "keep-api",
+        "keep-domain",
+        "keep-migrations",
+        "keep-frontend"
+      ],
+      "checks": [
+        "Read API/domain/frontend guidance; test that nothing changes before approval, roles are checked at approval, items run as existing commands with the via marker, chats stay private and hidden after 30 days, and nothing sensitive is logged."
       ]
     },
     {

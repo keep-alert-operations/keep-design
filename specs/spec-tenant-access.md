@@ -97,6 +97,13 @@ The designated global-super-admin group remains controlled deployment configurat
 
 ## 8. Permission matrix
 
+**Later user decision — 2026-12-07 (REV-79):** the matrix gains two rows for the
+[Keep assistant](spec-assistant.md). Using the assistant (asking questions, reading
+one's own chats) needs view or above, and every eligible user in Global. Approving a
+change it proposes needs the role that change needs in the rows below, checked again
+for every item when the user approves it. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Apply this matrix only where the resource lifecycle already permits the action. Global super-admins inherit tenant admin but cannot override prohibited operations.
 
 | Capability | View | Edit | Tenant admin | Global super-admin |

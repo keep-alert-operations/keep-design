@@ -1178,6 +1178,20 @@
       "must_exclude_topics": [],
       "must_include_sources": [],
       "expect_intent": "question"
+    },
+    {
+      "id": "assistant-approval-partial",
+      "task": "Why did the assistant apply only three of the four items in a proposal I approved?",
+      "paths": [],
+      "topics": [],
+      "must_include_topics": [
+        "assistant"
+      ],
+      "must_exclude_topics": [],
+      "must_include_sources": [
+        "assistant"
+      ],
+      "expect_intent": "question"
     }
   ]
 }

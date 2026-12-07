@@ -70,6 +70,11 @@ Users with tenant edit permission or higher may add, edit, and delete any incide
 
 ### 9. Audit and accountability (I2–I5)
 
+**Later user decision — 2026-12-07 (REV-79):** a change the user approves in the
+[Keep assistant](spec-assistant.md) is recorded with the user as the actor and marked
+"via assistant", with `via` and the proposal id in the incident activity's
+`evidence`. See [REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Record incident creation, effective content/status/assignment changes, note revisions/deletion, link/unlink/move, reopen, and automatic expiry. Include prior/new values or relationship change, actor (user or system), authoritative timestamp, cause, and originating command/event reference. Keep stable actor identifiers plus the display label captured at the action, so later LDAP renames or deletion do not rewrite history. Preserve originating rule/group snapshots and lifecycle cycles. Do not generate duplicate change records or refresh inactivity for retries/no-ops. These are incident activity records available to incident readers; standalone tenant/platform access audit follows [Tenant and access completion](spec-tenant-access.md), while incident activity visibility and retention remain as selected here.
 
 ### 10. Inactivity period and scope (I4)
