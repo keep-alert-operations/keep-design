@@ -2711,6 +2711,77 @@ Assistant-selected details (2026-12-07):
   service-level class `assistant`, left out of the read and command objectives; the
   RUM section is `assistant`.
 
+Assistant-selected details settled while building (2026-12-08):
+
+- **One proposal per turn.** A turn holds at most one proposal; a second propose
+  call in the same turn is refused inside the turn and the model is told so.
+- **Nothing to prepare.** Prepare again when nothing would change answers 409
+  `nothing_to_change`; Undo of a proposal that is not applied or partial, or whose
+  applied items have no inverse, answers 409 `nothing_to_undo`.
+- **Expiry at read time.** A pending proposal past `expires_at` is reported as
+  `expired` when it is read, with `decided_at` equal to `expires_at`; no job marks
+  it (worker scope).
+- **Turn replay.** A retried message replays each stored step as `running` and then
+  its final state, followed by the stored message, proposal and error. A turn still
+  marked running more than 120 seconds after it started (the 90-second budget plus a
+  margin) replays as `assistant_failed`.
+- **Large replies.** A `message` event that would exceed 60 KiB keeps its paragraphs
+  and drops trailing display blocks until it fits; the stored message is complete.
+- **Panel loading.** The panel's code loads only when status says the assistant is
+  on, and a failed status read counts as off.
+- **Cut-off streams.** A stream that ends without `done` shows that the answer was
+  cut off and rereads the chat. A 404 when sending means the chat is gone (another
+  tab, or past 30 days). Try again sends a new message with a new `command_id`;
+  transport retries keep the original one.
+- **Composer during a turn.** The message box stays editable while a turn runs, so
+  the next message can be written; Send stays disabled until the turn ends.
+- **Approve label.** The Approve button counts every item on the card, and the
+  receipt line under an approved card is written by the UI from the item results.
+- **Incident membership items.** Link, unlink and move are one item per incident
+  command, with the alerts in one `Alerts` chips row, not one item per alert as
+  the mock draws them. Every applied link advances the incident revision the next
+  per-alert item would expect, and the commands are all-or-nothing (incident
+  operations 6). A move item targets the destination incident with a `From` row;
+  its expected revision is the source's, and the destination's travels with it.
+- **Left-out alerts.** Alerts in another active incident (link, create) or not in
+  the move's source are named in a warning row with a "Move the other one too"
+  reply; alerts already where asked are listed as unchanged. A create leaves such
+  alerts out with a warning rather than failing.
+- **Incident severity.** A severity the request stated is a plain row; otherwise
+  the user chooses it on the card, and a create approved without one ends
+  `not_applied` with `severity_required`.
+- **Incident status kinds** each mean "set the status to X", so Undo uses the kind
+  that sets the previous status. Reopen is checked when the card is built: alert
+  ownership elsewhere or another active incident for the same correlation group
+  (`context_conflict`) blocks it with a reason.
+- **Tickets.** A bare number builds the same link as the incident page's Link
+  dialog, a link without a number has its number read from the link, and the
+  ticket can be unlinked. Without ServiceNow configured, linking is refused with a
+  reason.
+- **Rules created turned off.** `rule.create` creates the rule with its intent off
+  in the same create command (not create then disable, which would leave it live
+  for a moment); the correlation-rules banner records the exception to "New rules
+  start enabled".
+- **Configuration previews.** A "Matches N alerts now" row appears only when search
+  answers; without it the row is left out rather than shown as a failed test. A
+  rule's test row appears only for alerts the model names (up to five), each run
+  through the existing rule test. Threshold colours are one `Colour` row ("Amber
+  from 5, red from 10"), not one row per colour.
+- **Maintenance edits** change either the name and reason or the times, zone and
+  filter in one item, because the edit command takes one kind of change; only the
+  fields that change are sent.
+- **Dashboard panels.** A new panel goes in the first free place of the stored
+  layout, so nothing else moves. A resize uses the editor's placement (push down,
+  then compact), lists the panels it moves, and is refused when an HTML, Image,
+  ServiceNow or Grafana panel would move.
+- **Rule conditions** are replaced as a whole: a condition keeps its id when it
+  matches by id or label, and any other gets a new id, so Undo can add back a
+  removed condition.
+- **Left out of the mock:** the cards' footer lines (such as "Incidents it already
+  created stay as they are.") and "Open in editor", because a proposal has no
+  free-text footer and there is no draft hand-off to the editors. Edit cards link to
+  the object instead.
+
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a
 proxy that buffers the stream delivers the turn only at its end, and a buffered turn

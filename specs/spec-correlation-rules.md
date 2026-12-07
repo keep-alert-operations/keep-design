@@ -10,6 +10,11 @@ The 2026-09-30 [Kafka-first pipeline](spec-kafka-alert-pipeline.md) governs aler
 
 Rules have 1–10 named conditions, all required for creation with no count thresholds; the same logical alert may satisfy several conditions; additions to an existing active incident need any condition; all available eligible matches are linked once; optional grouping by up to three fields; a shared arrival-time sliding window of 1–1,440 whole minutes, default 10; no backfill or refreshed evidence from unchanged repeats; firing/unsuppressed eligibility and one active incident per alert; fixed earlier-created-rule-first arbitration, equally for creation and additions; no configurable priority, cooldown, automatic overlap detection, assignee setting, or owning-team setting.
 
+**Later user decision — 2026-12-07 (REV-79):** a rule created through the
+[Keep assistant](spec-assistant.md) starts turned off, in the same create command, so
+it never runs before a person turns it on; rules created in the rule editor or the API
+still start enabled. See [REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 New rules start enabled. Suppression, lost matches, disabled/deleted rules and grouping changes never remove existing incident links. Incident resolution and manual unlinking require subsequent qualifying transitions for automatic reuse. Incident inactivity continues to use the accepted 30-day policy with hourly expiry checks.
 
 ## 1. Rule and condition names (C4, C6)
