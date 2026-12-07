@@ -68,6 +68,14 @@ Missing or late eligible acknowledgements cannot count as successes. With fewer 
 
 ## 8. Request timeouts and retries
 
+**Later user decision — 2026-12-07 (REV-79):** a [Keep assistant](spec-assistant.md)
+turn is a streamed response with a 90-second budget and a heartbeat every 15 seconds;
+each model call has at most 60 seconds, and each database unit inside the turn keeps
+its own 10-second budget. The approve route has a 60-second handler budget, like the
+operator mutations' 100 seconds. Matching gateway timeouts for these routes are
+requested integration settings for the gateway team. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Bound ingestion handling to five seconds, including body read, and retain the ten-second gateway timeout. Each Kafka attempt has a one-second broker delivery deadline and at most 1.1 seconds application wait; three attempts fit the handler budget. A timeout is an uncertain outcome, never proof of rollback. V2 context expires ten seconds after gateway authorization; deletion waits fifteen seconds after all-node denial before capturing its Kafka drain barrier. The one-second p99 remains an unqualified performance objective.
 
 Ordinary Product API and search requests have a ten-second handler timeout and fifteen-second gateway timeout. Technical supplement 18–20 selects SSE heartbeat, bounded buffering and stream/proxy timeout requirements; deployed compatibility remains to be confirmed. Bound database waits by the remaining request budget. HTTP timeout does not truncate an already admitted atomic background attachment or other mandatory operation. Use the selected 429/503 retry contracts below. Gateway timeouts are requested integration settings for the gateway team to confirm and apply; Keep owns its handler deadlines and does not independently reconfigure the shared gateway.
@@ -97,6 +105,13 @@ Test an overload burst of 1,000 deliveries/second for sixty seconds. This is not
 
 ## 10. Application backlog limits and admission control
 
+**Later user decision — 2026-12-07 (REV-79):** [Keep assistant](spec-assistant.md)
+turns have their own admission control: at most 8 concurrent turns per Product API
+process, waiting at most 3 seconds for a slot, then 429 `assistant_busy` with
+Retry-After 10, and one running turn per user (409 `assistant_turn_running`). Ingress
+admission is unchanged. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Do not reject ingress based on source/correlation/index lag or an application PG backlog allocation. Keep payload, authentication, request deadline and Kafka-service safeguards. A valid item receives 202 only after broker acknowledgement; three unconfirmed attempts return a retryable item failure. Monitor lag and low watermarks, and report retention risk honestly. Capacity/retention ownership remains with Kafka operators. See [Kafka-first pipeline](spec-kafka-alert-pipeline.md) section 2.
 
 ## 11. Fairness and rule budgets
@@ -106,6 +121,13 @@ Use fair scheduling across ready tenants, yielding between atomic work units aft
 Preserve the correlation supplement's configurable platform budgets for enabled rules, groups, evidence and evaluation. Derive and version configured numerical limits from measured engine costs. The 50/100-rule test scenarios are not those limits. Under REV-39 correlation is always on and an unset budget is unlimited; an invalid configured value fails the operation with `capacity_profile_invalid` and visible degraded health, without silently discarding evidence or invalidating otherwise admissible v1 delivery. Technical supplement 5 selects deterministic cost accounting and static syntax bounds; numerical deployment budget values remain measured qualification outputs. Measured limits are a required delivery artifact, not fabricated benchmark results.
 
 ## 12. Dependency failure behavior
+
+**Later user decision — 2026-12-07 (REV-79):** when the
+[Keep assistant](spec-assistant.md)'s model endpoint refuses, times out or answers
+malformed, only the assistant is affected: the turn ends with
+`assistant_model_unavailable`, the user's message is kept, and every other route keeps
+working. Keep never retries the endpoint by itself. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
 
 PostgreSQL failure blocks application processing and commands, but healthy Kafka ingress continues without a database connection. Kafka failure blocks new acknowledged admission and source transactional progress; manual PG commands can succeed with lost best-effort search hints. Search reconciliation continues during Kafka outages. Elasticsearch failure affects search/visibility while PG authority remains. Redis failures recover through existing PG/SSE reconciliation. Kong policy-store or trusted-context failure denies v2; v1 remains independent. Existing last-known trusted identity behavior remains unchanged.
 

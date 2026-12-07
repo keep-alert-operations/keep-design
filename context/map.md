@@ -60,6 +60,7 @@ Unclear requests start as `question`.
 | [Shared presets and dashboards](topics/shared-views.md) | Saved presets and dashboards: definitions, panels, count batches, shared editing and references. |
 | [Operator keys, Kong and Grafana provisioning](topics/operators.md) | Operator lifecycle and API keys, Kong gateway policy, synchronous provisioning and shared Grafana routing. |
 | [Identity, sessions, grants and authorization](topics/identity-access.md) | Sign-in and sessions, tenants and roles, grants, directory publication, tenant visibility and assignee eligibility. |
+| [Keep assistant chats, proposals and approval](topics/assistant.md) | The in-product assistant: chats, questions, proposals and approval, history marker, chat retention, model endpoint configuration. |
 
 ## Platform
 

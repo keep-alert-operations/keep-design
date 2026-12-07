@@ -132,6 +132,11 @@ Do not index a source token longer than any possible normalized valid query toke
 
 ## 9. Correlation APIs, editor and diagnostics
 
+**Later user decision — 2026-12-07 (REV-79):** a [Keep assistant](spec-assistant.md)
+card for a correlation-rule change shows the same explanation as the editor: a warning
+row when the edit clears evidence or changes grouping, with the reset reason the rule
+would report. See [REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Under `/api/tenants/{tenant_id}`, select `GET/POST /correlation-rules`, `GET/PUT/DELETE /correlation-rules/{id}`, `POST /correlation-rules/{id}/enable`, `/disable`, `GET /correlation-rules/{id}/history`, `/history/{revision}`, `/diagnostics`, and `POST /correlation-rules/validate` and `/test`. Create 201; replace/action/delete 200 with existing command/revision conventions. DELETE requires headers. Full replacement explicitly classifies metadata versus expression/window/grouping changes and returns the resulting revision/epoch/grouping generation/reset reason. No priority, threshold count, owner or assignee field is accepted.
 
 Default list includes active non-deleted enabled/disabled rules in their actual arbitration order: original creation time then UUID bytes. Preserve name/intent/health filters and optional retained deleted-history access; a name sort may be selected explicitly without changing arbitration. Editor has name, explicit incident severity, description, 1–10 labeled condition rows, window default ten minutes and up to three ordered grouping fields. Show an unblocking overlap reminder, and explain which edits clear evidence or change grouping before Save. Test selects one current tenant alert; results include each condition, typed group and eligibility exclusions without generating evidence. Diagnostics pages current health, bounded group/condition summaries, counts and safe last error/reset reason; no unbounded membership dump or sensitive payload in errors. Deleted rules remain read-only through retained history; copy requires a new name/UUID and fresh boundaries.
@@ -213,6 +218,13 @@ Every effective resource mutation appends a versioned application outbox event w
 Use explicit consumer keys/delivery state in `application_outbox`; acknowledge a resource live hint after publication because generation reconciliation repairs loss. Required provisioning/cleanup/maintenance work has its own durable completion proof and is not deleted with a hint. UI mutation responses carry the committed generation for read-your-writes. Versioned worker job envelopes contain immutable task identity, expected generation, scope, checkpoint and retry state; unsupported versions block visibly. Alert received schema 2 carries validated payload/routing/time; source changed events reference immutable committed proof. Neither uses a PG dispatch relay.
 
 ## 19. Unified retention and configuration history
+
+**Later user decision — 2026-12-07 (REV-79):** the matrix gains the row "Assistant
+chats, with their messages and proposals: 30 days from the chat's last activity".
+Older chats are hidden at read time. Keep never deletes them; the operating team
+deletes them as the role `keep_assistant_retention`, and deleting a chat never touches
+the history its approved changes wrote. See [Keep assistant](spec-assistant.md) and
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
 
 **Current scope (REV-34):** Retention sweeps are not deployed: no daily cleanup runs, and alerts and incidents are not retired 90 days after resolution; see [worker scope](spec-worker-scope.md#2-assignment-and-data-lifetime-automation). The read-time history and command-result access windows below remain normative.
 

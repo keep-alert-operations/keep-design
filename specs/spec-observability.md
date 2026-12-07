@@ -136,6 +136,12 @@ indexed). Failures, refusals and rejections are always recorded.
 
 ## 4. What is never logged
 
+**Later user decision — 2026-12-07 (REV-79):** for the [Keep assistant](spec-assistant.md),
+also never logged: chat message text, model text, tool arguments and results, chat
+titles, and the model endpoint's address and key. Its events `assistant_turn` and
+`assistant_approval` carry ids, counts, outcomes and durations only. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Credentials, tokens, cookies, session identifiers, CSRF tokens, API keys, database
 and service addresses, query strings, CEL and search text, user names, display
 names, email addresses, request and response bodies other than the alert fields of
@@ -197,6 +203,12 @@ log.
 
 ## 7. Metrics
 
+**Later user decision — 2026-12-07 (REV-79):** the [Keep assistant](spec-assistant.md)
+adds `keep_assistant_turns_total{outcome}`, `keep_assistant_model_seconds{provider}`,
+`keep_assistant_tool_calls_total{tool}` and `keep_assistant_items_total{outcome}`.
+Provider, tool and outcome are closed sets defined in code. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Metrics are Prometheus-format and served at `/metrics` on a dedicated metrics port
 in every process, for collection by Prometheus or an OpenTelemetry collector. The
 public application ports do not serve `/metrics`.
@@ -228,6 +240,11 @@ not as a failed scrape.
 
 ## 8. Service level classification
 
+**Later user decision — 2026-12-07 (REV-79):** the [Keep assistant](spec-assistant.md)
+routes have their own class, `assistant`, which is left out of the read and command
+objectives because their time depends on the model endpoint. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Each HTTP request is classified once into `ingest_v1`, `ingest_v1_grafana`
 (the Grafana webhook into Global, REV-77), `ingest_v2`, `ingest_grafana`, `read`, `command`, `search`, `operator_command`, `validate`,
 `auth`, `live`, `rum`, `admin` or `health`, and its outcome into good, bad or
@@ -238,6 +255,10 @@ reliability 2–5. Application metrics begin at Keep's own listener; edge and ga
 numbers come from their owning teams and the difference is a recorded coverage gap.
 
 ## 9. Real user monitoring
+
+**Later user decision — 2026-12-07 (REV-79):** the closed set of UI sections gains
+`assistant` for the [Keep assistant](spec-assistant.md) panel. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
 
 **User decision.** RUM goes through the Product API. The browser collects page-load
 timings, navigation, view loads, API calls as the browser sees them, command

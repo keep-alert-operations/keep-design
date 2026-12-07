@@ -9,7 +9,7 @@ labelled in the [design register](../decisions/design-register.md#rev-79--keep-a
 Other specifications keep their contracts; where this one differs, the affected section
 carries a REV-79 banner.
 
-## 1. Scope and roles (REV-79)
+## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
 questions and prepares changes; it never changes anything by itself.
@@ -36,7 +36,7 @@ settings; integrations; removing dashboard panels; HTML, image, ServiceNow and G
 panels. Asked for any of them, the assistant says it can't and names where a person
 can do it.
 
-## 2. Panel and screen context (REV-79)
+## 2. Panel and screen context (U1; REV-79)
 
 - **Open and close:** the Assistant tile at the foot of the rail, above Admin, or
   Ctrl+/ (Cmd+/ on macOS). Ctrl+/ toggles the panel from anywhere in the workspace,
@@ -146,7 +146,7 @@ away, the turn is cancelled and whatever finished is kept.
   An object reference the model writes as `[[type:id|label]]` becomes a link only when
   a tool returned that object in this chat; otherwise only its label is shown.
 
-## 5. HTTP contract (REV-79)
+## 5. HTTP contract (U5; REV-79)
 
 All routes are under `/api/tenants/{tenant_id}/assistant`, same-origin JSON with the
 `{data}` envelope and the shared error envelope (SC 5, 6). Every POST is a mutation:
@@ -244,7 +244,7 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
 | `warning` | none; `text` (for example the correlation evidence reset) |
 | `test` | none; `text` (for example "Matches 4 alerts now") |
 
-## 6. Proposals and approval (REV-79)
+## 6. Proposals and approval (A5, U5; REV-79)
 
 - keep-api builds every proposal from typed arguments and current state; the model
   never writes field rows, command identities or revisions. The card shows exactly
@@ -278,7 +278,7 @@ values; link and unlink swap; move moves back; enable and disable swap; incident
 status returns to the previous status. Creates, notes added, tickets and ended
 dismissals have no Undo.
 
-## 8. "Via assistant" in history (REV-79)
+## 8. "Via assistant" in history (L5, I5; REV-79)
 
 The actor of every change is the user. Every history entry an approved item writes
 also records `via: "assistant"` and the `proposal_id`, in the same transaction:
@@ -295,7 +295,7 @@ The marker is never put on Kafka events or in the search projection. Note revisi
 history is not marked; the note's change appears marked in the alert or incident
 activity. Every history timeline shows "via assistant" beside the actor.
 
-## 9. Chats and retention (REV-79)
+## 9. Chats and retention (R3; REV-79)
 
 - Chats belong to one user in one tenant. Nobody else, including administrators, can
   list or read them through Keep.
@@ -308,7 +308,7 @@ activity. Every history timeline shows "via assistant" beside the actor.
   changes wrote.
 - SC 19's retention matrix carries the assistant-chat row (REV-79 banner there).
 
-## 10. Limits and failures (REV-79)
+## 10. Limits and failures (N3; REV-79)
 
 | Situation | Behavior |
 |---|---|
@@ -321,7 +321,7 @@ activity. Every history timeline shows "via assistant" beside the actor.
 | Not configured | 503 `assistant_not_configured` (status still answers). |
 | Database unavailable | The usual route-specific 503 (SC 6). |
 
-## 11. Configuration (REV-79)
+## 11. Configuration (N2; REV-79)
 
 The Product API alone reads these settings, supplied through its `CONFIG_SECRET`:
 
@@ -339,7 +339,7 @@ retries are off, redirects are not followed, and HTTP client logs stay quiet. Th
 endpoint is inside the closed network; Keep sends it only what the user could read
 through Keep in the current tenant.
 
-## 12. Observability (REV-79)
+## 12. Observability (N3; REV-79)
 
 - **Logs:** events `assistant_turn` (chat and turn ids, outcome, step count, tool
   count, durations) and `assistant_approval` (proposal id, item counts by outcome).

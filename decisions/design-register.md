@@ -2609,6 +2609,119 @@ only once it is shown. Rollback is a revert: the API field is additive and there
 schema change. Original issue IDs and REV numbering are unchanged. Executed evidence
 belongs in delivery.
 
+## REV-79 — Keep assistant (2026-12-07)
+
+User decisions. The user asked for an assistant that does things in their tenant
+("i want to create an ai assistant where users can ask it to do stuff in their tenant.
+design the feature", 2026-12-07). Their shape answers the same day: the assistant
+finds and explains things and prepares changes, and nothing changes until the user
+approves a preview of every change, acting with the user's own role; it is a side
+panel on every screen; and chats are kept per user for 30 days. They approved the
+[Keep assistant mock](https://claude.ai/artifact/PTpDDrjbQuLwjPvKhmEqkh) (version
+1796654534-fa34, "i approve the mock"), and the built UI follows it. The contract is
+[Keep assistant](../specs/spec-assistant.md). Their answers of 2026-12-07:
+
+- **Two SDKs.** "the app should be able to use both OpenAI and Anthropic SDK". The
+  configuration chooses one.
+- **Retention by the team.** "dont delete them yourself, we will apply the
+  retention". Keep never deletes chats; the operating team deletes chats older than
+  30 days.
+- **Operations as mocked.** The operation list is the mock's: 6 questions and 31
+  changes to alerts, incidents, maintenance windows, presets, dashboards and
+  correlation rules. Deletes, operators and API keys, permissions, tenant settings
+  and removing panels stay out of reach.
+- **Global.** The assistant works in Global as in any tenant.
+- **Shortcut and label.** Ctrl+/ (Cmd+/ on macOS) toggles the panel, and the rail
+  tile reads "Assistant".
+
+Assistant-selected details (2026-12-07):
+
+- **Where it runs.** keep-api owns the assistant. Model calls happen inside the
+  user's request; there is no worker and no background continuation (worker scope
+  3), and a client that goes away cancels the turn.
+- **Streamed turns.** A message is answered as `text/event-stream` with turn, step,
+  message, proposal, error and done events and a ping every 15 seconds. A turn has
+  90 seconds and at most 12 tool calls, each model call at most 60 seconds. No
+  database transaction is held across a model call. Model text is not streamed
+  token by token.
+- **Approval budget.** The approve route has a 60-second budget, set in the
+  shared request middleware like the operator routes' 100 seconds.
+- **Approved items run the existing commands.** Each item runs as the existing Keep
+  command for its kind, through the existing handler, so authorization, validation,
+  revisions, receipts, history and live publishing are unchanged.
+- **"Via assistant" marker.** The actor stays the user. History entries written by
+  an approved item record `via: "assistant"` and the proposal id: alert activity in
+  `evidence.context`, incident activity in `evidence`, and new nullable `via` columns
+  on `configuration_activity`, `maintenance_revisions` and
+  `correlation_rule_revisions`. Kafka events and the search projection carry no
+  marker.
+- **Storage.** Migration 0072 adds chat, message and proposal tables with forced
+  row-level security: `tenant_scope` for `keep_api`, and `retention_scope` (select
+  and delete) for a new NOLOGIN role `keep_assistant_retention` that the operating
+  team grants to its login. `keep_worker` gets nothing. Every query also filters by
+  the chat's owner.
+- **Read-time 30-day window.** A chat whose last activity is more than 30 days old
+  is not listed, not readable and not given to the model, even before the team
+  deletes it. This is a requirement of SC 19 ("Expired unprotected history is
+  hidden even if cleanup is delayed"), not a free choice.
+- **Command identity.** Every assistant POST carries `command_id`, with receipts
+  scoped `"{tenant}:{actor}:assistant-<operation>"`. Each proposal item gets its own
+  `command_id` and expected revision when the proposal is stored. Approve moves the
+  proposal to `approving`, records each item's result, and ends `applied`,
+  `partial` or `not_applied`; a retry continues from the recorded results, and
+  `approving` never expires. Proposals expire 60 minutes after they are prepared.
+- **Per item, not atomic.** An approval runs one command per item and reports each
+  result, so one item can fail while the others apply. This differs from the atomic
+  bulk alert command of alert operations 27, which is unchanged for its own route.
+- **Settings.** `KEEP_ASSISTANT_PROVIDER`, `KEEP_ASSISTANT_URL`,
+  `KEEP_ASSISTANT_MODEL`, optional `KEEP_ASSISTANT_API_KEY` and
+  `KEEP_ASSISTANT_CA_FILE`, read by the Product API only. Missing or unusable
+  settings turn the assistant off with one start-up warning that names the setting,
+  never its value. SDK retries are off and redirects are not followed, as for the
+  REV-65 counting service.
+- **Limits.** Messages of 1–4,000 characters; the model sees the last 20 messages;
+  search tools return at most 20 rows; proposals hold at most 100 items; one running
+  turn per user (409 `assistant_turn_running`); at most 8 concurrent turns per
+  Product API process, waiting 3 seconds for a slot, then 429 `assistant_busy` with
+  Retry-After 10.
+- **Plain text only.** The model's text is shown as plain paragraphs and "- " list
+  lines; Keep never evaluates Markdown or HTML from it (SC 21). An object link is
+  kept only when a tool returned that object in the chat.
+- **Screen context.** Each message carries what the user is looking at; keep-api
+  reads those objects with the user's access and silently drops what the user
+  can't read.
+- **Prompt injection.** Tenant text reaches the model only inside tool results
+  marked as data. Proposals are built by keep-api from typed arguments and current
+  state, so the card shows exactly what will run, and nothing runs without
+  approval. The assistant never fetches URLs.
+- **Correlation warning.** A correlation-rule change card shows a warning row when
+  the edit clears evidence or changes grouping, with the reason the rule would
+  report (SC 9).
+- **Dashboard panels.** The assistant creates dashboards and adds or changes Count,
+  Incident count and Alert table panels (title, preset, thresholds, size). HTML,
+  image, ServiceNow and Grafana panels and removing panels stay manual.
+- **Own notes only.** The assistant edits only notes the user wrote, although any
+  editor may edit any note by hand (alert operations 18).
+- **Incident severity.** An incident the assistant creates always shows its
+  severity, which the user states or chooses on the card; it is never defaulted.
+- **Observability.** Log events `assistant_turn` and `assistant_approval` carry ids,
+  counts, outcomes and durations only; metrics `keep_assistant_turns_total`,
+  `keep_assistant_model_seconds`, `keep_assistant_tool_calls_total` and
+  `keep_assistant_items_total` have closed labels; assistant routes have the
+  service-level class `assistant`, left out of the read and command objectives; the
+  RUM section is `assistant`.
+
+Accepted risks: the model can misread a request or write a wrong filter, which
+server validation and previews built from current state expose before approval; a
+proxy that buffers the stream delivers the turn only at its end, and a buffered turn
+over the gateway timeout fails visibly until the gateway team applies the stream
+treatment; the model endpoint's capacity is not qualified, so production use waits
+for the operating teams (SC 23). Rollback: unset the `KEEP_ASSISTANT_*` settings and
+the assistant is off with its panel hidden; migration 0072 is additive (new tables
+and nullable columns), stays in place and is never rolled back; code reverts by
+reverting the merge commits. Original issue IDs and REV numbering are unchanged.
+Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording

@@ -30,6 +30,7 @@ Each contract has one authoritative home. Read the relevant domain document toge
 | [Shared system contracts](spec-system-completion.md) | Common UI/HTTP/errors, non-alert schemas, incident/correlation routes, locking, security and workloads. |
 | [Reliability and operations](spec-reliability-operations.md) | SLOs, capacity objectives, backpressure, failures, telemetry and recovery. |
 | [Observability](spec-observability.md) | Log record fields, alert content in logs, shipping and indices, metrics, service level classification and RUM (REV-74). |
+| [Keep assistant](spec-assistant.md) | The in-product assistant: questions, proposals and approval, the "via assistant" history marker, chats and their retention, model endpoint configuration and limits (REV-79). |
 
 Supporting records are separate from runtime contracts:
 
