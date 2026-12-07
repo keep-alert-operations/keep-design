@@ -136,7 +136,8 @@ away, the turn is cancelled and whatever finished is kept.
 - One running turn per user (409 `assistant_turn_running`); at most 8 concurrent turns
   per Product API process, waiting at most 3 seconds for a slot (429 `assistant_busy`,
   Retry-After 10).
-- A message is 1–4,000 characters. The model sees the chat's last 20 messages, the
+- A message is 1–4,000 characters. Try again after a failed turn sends the same text
+  as a new message with a new `command_id`; the failed turn stays in the chat. The model sees the chat's last 20 messages, the
   screen context and the tool results of this turn.
 - Alert, incident and other tenant text reaches the model only inside tool results,
   marked as data. The assistant never fetches URLs.
@@ -158,7 +159,7 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | Method and path | Body | Answer |
 |---|---|---|
 | `GET /status` | — | `{enabled, provider, can_change}`. Always 200. `provider` is `openai`, `anthropic` or null; `can_change` is true for edit and admin. |
-| `GET /chats` | — | The caller's chats in this tenant updated in the last 30 days, newest first, at most 50: `[{id, title, created_at, updated_at}]`. |
+| `GET /chats` | — | The caller's chats in this tenant updated in the last 30 days, newest first, at most 50: `[{id, title, created_at, updated_at, applied_items, pending_proposals}]`. `applied_items` counts items applied through the chat; `pending_proposals` counts proposals still pending. |
 | `POST /chats` | `{command_id}` | 201 `{id, title, created_at, updated_at}`; title is "New chat" until the first message names it. |
 | `GET /chats/{chat_id}` | — | `{id, title, created_at, updated_at, messages: Message[], proposals: Proposal[]}`. 404 for another user's chat or one older than 30 days. |
 | `POST /chats/{chat_id}/messages` | `{command_id, text, context}` | `text/event-stream` (below). Errors before the stream starts are JSON. |
@@ -180,7 +181,7 @@ line `: ping` is sent every 15 seconds.
 | `turn` | `{user_message: Message}`, first, after the message is stored |
 | `step` | `{id, state: "running" \| "done" \| "failed", label, detail?, detail_kind?: "cel" \| "text"}` |
 | `message` | `{message: Message}`, the stored assistant message |
-| `proposal` | `{proposal: Proposal}` |
+| `proposal` | `{proposal: Proposal}`; when the event would exceed 60 KiB it is `{proposal_id, truncated: true}` and the client reads the chat (`GET /chats/{chat_id}`) |
 | `error` | `{code, message}`; codes `assistant_model_unavailable`, `assistant_timeout`, `assistant_tool_limit`, `assistant_failed` |
 | `done` | `{}`, last |
 
@@ -201,7 +202,7 @@ taken from model text, except paragraph text):
 | `list` | `items: [segments]` |
 | `results` | `type: "alert" \| "incident"`, `items: [{id, title, severity?, status?, at?}]` |
 | `figures` | `items: [{label, value, delta?, tone?: "up" \| "down" \| "same"}]`, `period` |
-| `cel` | `cel`, `context`, `valid`, `matches?` |
+| `cel` | `cel`, `context` (`feed`, `rule` or `correlation`: the CEL profile it was validated against), `valid`, `matches?` |
 | `timeline` | `items: [{at, text}]` |
 | `actions` | `items: [{kind: "show_in_feed", label, cel, include_suppressed?} \| {kind: "open", label, ref} \| {kind: "reply", label, text}]` |
 
@@ -211,17 +212,22 @@ does not put the CEL in the URL (SC 3).
 
 **Proposal:** `{id, chat_id, message_id, state, title, icon, created_at, expires_at,
 decided_at?, summary?: {label, fields: FieldRow[], note?}, items: Item[], footnote?,
-undo_of?, can_undo}`. `state` is `pending`, `approving`, `applied`, `partial`,
+actions?: Action[], undo_of?, can_undo}`. `actions` uses the `actions` block's item
+kinds; a `reply` sends its text as the user's next message (for example "Also resolve
+the alert", "Change the time"), and `open` opens an object (for example "Open in
+editor"). `state` is `pending`, `approving`, `applied`, `partial`,
 `not_applied`, `cancelled` or `expired`. `icon` is `assign`, `resolve`, `reopen`,
 `dismiss`, `note`, `incident`, `link`, `ticket`, `maintenance`, `preset`, `dashboard`,
 `rule`, `power` or `undo`.
 
 **Item:** `{index, kind, target: {type, id?, title, severity?}, fields: FieldRow[],
-editable?: "text" | "severity", result?: {outcome: "applied" | "not_applied", code?,
-reason?, now?: FieldRow[]}}`.
+unchanged_fields?: string[], editable?: "text" | "severity", result?: {outcome:
+"applied" | "not_applied", code?, reason?, now?: FieldRow[]}}`. `unchanged_fields`
+names fields the edit leaves as they are, shown as one "Unchanged: …" line.
 
 **FieldRow:** `{label, kind, old?, new?, unchanged?, text?, diff?}`. A row without
-`old` is a new value (shown as label and value). Kinds and their values:
+`old` is a new value (shown as label and value). A row with `unchanged: true` carries
+only `new`, the current value, shown as "<value> · unchanged". Kinds and their values:
 
 | Kind | Value of `old` / `new` |
 |---|---|
