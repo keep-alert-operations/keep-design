@@ -186,6 +186,12 @@ Use the agreed effective-edit eligibility for user assignees. On writes, revalid
 
 ### 18. Notes and actors
 
+**Later user decision — 2026-12-07 (REV-79):** a change the user approves in the
+[Keep assistant](spec-assistant.md) is the user's own command: history names the user
+as the actor and marks the entry "via assistant", with `via` and the proposal id in
+`evidence.context` of its alert activity. The assistant never acts without the user's
+approval. See [REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 Any tenant editor may add, edit or delete any note on a retained alert, including resolved/suppressed alerts. Notes are nonblank plain text up to 10,000 Unicode code points; trim outer whitespace for validation/storage of notes only, not source content. Keep immutable revisions/deletion activity visible to tenant readers; show current undeleted notes in the primary notes list and search only those current texts. Notes belong to the logical alert and remain after reopening, with the occurrence ID at creation retained as context. They are not automatically copied as new notes into every occurrence.
 
 Assistant-selected implementation clarification: the notes collection accepts
@@ -286,6 +292,13 @@ Command `value` is `firing` or `resolved` for lifecycle status, and an eligible 
 Tenant view permits reads; edit or higher permits these mutations. Return 404 for inaccessible/cross-tenant resources, 403 for a visible resource without edit permission, 409 for stale revisions/reused command with different content, and 422 for invalid values/ineligible assignees. Return 201 for note creation and 200 with authoritative result/revision for commands and note changes, including no-ops. Revalidate permissions on replay before returning a stored result. Use a consistent error object with code, message, field errors and request ID; never expose another tenant's state. No source-content PATCH or alert Delete endpoint is offered.
 
 ### 27. Bulk alert actions
+
+**Later user decision — 2026-12-07 (REV-79):** a [Keep assistant](spec-assistant.md)
+change to many alerts is not a bulk command. Its approval runs one ordinary alert
+command per item, each with its own `command_id` and expected revision, and reports
+each item's result, so one item can fail while the others apply. Notes are added one
+per item. This route and its atomic contract are unchanged. See
+[REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
 
 POST `/api/tenants/{tenant_id}/alerts/bulk-commands` accepts `{command_id, kind, value, items: [{alert_id, expected_revision}]}`. It supports up to 100 explicitly selected alert IDs for one lifecycle status or assignment command in one tenant. `kind` and `value` use section 26's contract. Repeated IDs must carry the same expected revision; conflicting duplicates return 422. Return 200 with each selected alert's authoritative result/revision, in first-selection order, including no-ops.
 
