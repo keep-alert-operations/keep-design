@@ -145,6 +145,10 @@ away, the turn is cancelled and whatever finished is kept.
   Paragraphs are separated by blank lines; lines starting with "- " are list items.
   An object reference the model writes as `[[type:id|label]]` becomes a link only when
   a tool returned that object in this chat; otherwise only its label is shown.
+- The reply is the last text the model writes in the turn. A model may write its
+  answer next to a tool call and then end the turn with an empty reply; the answer is
+  that text. A turn in which the model writes no text at all is a malformed answer
+  (section 10).
 
 ## 5. HTTP contract (U5; REV-79)
 
@@ -312,7 +316,7 @@ activity. Every history timeline shows "via assistant" beside the actor.
 
 | Situation | Behavior |
 |---|---|
-| Model endpoint refuses, times out or answers malformed | The stream ends with `error` `assistant_model_unavailable`; the user message is kept; the panel says the assistant can't reach its model and offers Try again. The rest of Keep is unaffected. |
+| Model endpoint refuses, times out or answers malformed, or the model writes no text in the whole turn | The stream ends with `error` `assistant_model_unavailable`; the user message is kept; the panel says the assistant can't reach its model and offers Try again. The rest of Keep is unaffected. |
 | Turn over 90 seconds | `error` `assistant_timeout`; finished steps and the user message are kept. |
 | More than 12 tool calls | `error` `assistant_tool_limit`. |
 | Unknown or forbidden tool name from the model | Refused inside the turn; nothing is written. |
