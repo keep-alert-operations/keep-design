@@ -737,7 +737,10 @@ criteria of the 2026-12-07 change (A2–A19) map onto these items as noted.
     unknown or forbidden tool name is refused inside the turn with nothing written.
 13. **Failures contained (A14).** Verify that with the model endpoint down or slow the
     stream ends with `assistant_model_unavailable` within 90 seconds, the user's
-    message is kept and other routes keep answering; that a ninth concurrent turn in
+    message is kept and other routes keep answering; that a turn in which the model
+    writes no text at all also ends with `assistant_model_unavailable`, while a model
+    that writes its answer next to a tool call and then ends with an empty reply
+    answers with that text; that a ninth concurrent turn in
     one process gets 429 `assistant_busy` with Retry-After 10; that a second turn by
     the same user while one runs gets 409 `assistant_turn_running`; and that a message
     over 4,000 characters is rejected with 422.

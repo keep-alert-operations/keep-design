@@ -2782,6 +2782,14 @@ Assistant-selected details settled while building (2026-12-08):
   free-text footer and there is no draft hand-off to the editors. Edit cards link to
   the object instead.
 
+Assistant-selected detail settled with a real model (2026-12-10):
+
+- **Empty last reply.** The reply is the last text the model writes in the turn.
+  Claude Haiku 5.5 on the local stack wrote its answer next to a display tool call and
+  then ended the turn with an empty reply, which Keep reported as the model being
+  unreachable. An empty last reply now keeps that earlier text; a turn with no model
+  text at all still ends with `assistant_model_unavailable`.
+
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a
 proxy that buffers the stream delivers the turn only at its end, and a buffered turn
