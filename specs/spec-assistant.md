@@ -2,8 +2,10 @@
 
 **User decisions — 2026-12-07 (REV-79).** Users ask Keep, in plain words, to find,
 explain and change things in their current tenant. The assistant acts with the user's
-own role, and nothing changes until the user approves a preview of every change. The
-user approved the [Keep assistant mock](https://claude.ai/artifact/PTpDDrjbQuLwjPvKhmEqkh)
+own role, and nothing changes until the user approves a preview of every change.
+Pressing Undo on an applied change is itself the approval (user decision, 2026-12-10;
+section 7). The user approved the
+[Keep assistant mock](https://claude.ai/artifact/PTpDDrjbQuLwjPvKhmEqkh)
 (version 1796654534-fa34), and the built UI follows it. Assistant-selected details are
 labelled in the [design register](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
 Other specifications keep their contracts; where this one differs, the affected section
@@ -170,7 +172,7 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}]}` | `Proposal` with item results. Route budget 60 s. |
 | `POST /proposals/{id}/cancel` | `{command_id}` | `Proposal` (`cancelled`). |
 | `POST /proposals/{id}/prepare-again` | `{command_id}` | `{message, proposal}`: a new assistant message holding a new pending proposal built from the same operations against current state. |
-| `POST /proposals/{id}/undo` | `{command_id}` | `{message, proposal}`: the inverse proposal (section 7), pending. |
+| `POST /proposals/{id}/undo` | `{command_id}` | `{message, proposal}`: the inverse proposal (section 7), already `approving`. The panel runs it at once with `approve`. |
 
 `context` is `{section, alert_id?, incident_id?, preset_id?, dashboard_id?, rule_id?,
 window_id?, feed?: {cel, q, include_suppressed}}`. `section` is one of `alerts`,
@@ -275,8 +277,23 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
 ## 7. Undo (REV-79)
 
 Undo appears on an applied or partial proposal when at least one applied item has an
-inverse. It prepares a new proposal that needs approval like any other; history keeps
-both changes. Inverses: assign and unassign restore the previous owner; resolve and
+inverse. **Pressing Undo is the approval** (user decision, 2026-12-10): the change is
+put back without asking again. Undo stores the inverse as a new proposal that is already
+`approving`, and the panel runs it at once with the approve route, so roles, item
+results, retries and "via assistant" work as in section 6. An undo that stops part-way
+stays `approving`, and its card offers to finish it. History keeps both changes.
+
+- **A later change is not replaced.** Nobody previews an undo, so an item runs only when
+  its target still holds the values the assistant's change left. Otherwise it is not
+  applied, with `revision_conflict` and who changed it and when ("Omer Katz took it 20
+  seconds before you pressed Undo"). Only the values the undo would replace count: the
+  owner for an assignment, the whole definition for a preset or a rule, the edited panel
+  for a dashboard. New source events and changes to other values don't stop it.
+- **Left-out items** (already back, or no longer possible) are named on the undone card.
+- **Prepare again** on an undo builds an ordinary pending proposal with a preview; this
+  is how a user replaces a later change on purpose.
+
+Inverses: assign and unassign restore the previous owner; resolve and
 reopen swap; dismiss is undone by ending the dismissal; edits restore the previous
 values; link and unlink swap; move moves back; enable and disable swap; incident
 status returns to the previous status. Creates, notes added, tickets and ended
