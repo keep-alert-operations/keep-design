@@ -195,7 +195,7 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `POST /chats` | `{command_id}` | 201 `{id, title, created_at, updated_at}`; title is "New chat" until the first message names it. |
 | `GET /chats/{chat_id}` | — | `{id, title, created_at, updated_at, messages: Message[], proposals: Proposal[]}`. 404 for another user's chat or one older than 30 days. |
 | `POST /chats/{chat_id}/messages` | `{command_id, text, context}` | `text/event-stream` (below). Errors before the stream starts are JSON. |
-| `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}], selected_alert_ids?}` | `Proposal` with item results. Route budget 60 s. With `selected_alert_ids` (REV-80), `meta.alert_revisions` maps each of those alerts the user can read to its current revision. |
+| `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}], selected_alert_ids?}` | `Proposal` with item results. Route budget 60 s. `meta.alert_revisions` (REV-80) maps the alerts in `selected_alert_ids` and the alerts the card's items target to their current revisions, as far as the user can read them; it is left out when there are none. |
 | `POST /proposals/{id}/cancel` | `{command_id}` | `Proposal` (`cancelled`). |
 | `POST /proposals/{id}/prepare-again` | `{command_id}` | `{message, proposal}`: a new assistant message holding a new pending proposal built from the same operations against current state. |
 | `POST /proposals/{id}/undo` | `{command_id}` | `{message, proposal}`: the inverse proposal (section 7), already `approving`. The panel runs it at once with `approve`. |
@@ -312,7 +312,9 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
   selected, so the user can go on with "now add a note to them". Alerts that no longer
   match the list's filter leave the selection; an alert whose row is only not loaded
   stays. The list takes the current revisions from the approve answer, so a bulk action
-  pressed right after it doesn't meet a conflict with the assistant's own change. It
+  pressed right after it doesn't meet a conflict with the assistant's own change. That
+  includes an alert of the card ticked while the change ran or before the list rereads;
+  an alert changed only through its incident must be selected when the user approves. It
   drops alerts only on an answer from a search that has caught up with the change; a
   failed, refused or late search drops nothing. The Feed and preset results read their
   rows again.
