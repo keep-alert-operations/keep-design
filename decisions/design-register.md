@@ -2790,6 +2790,24 @@ Assistant-selected detail settled with a real model (2026-12-10):
   unreachable. An empty last reply now keeps that earlier text; a turn with no model
   text at all still ends with `assistant_model_unavailable`.
 
+User decision (2026-12-10):
+
+- **Undo needs no approval.** "when a user presses the undo button in the assistant. it
+  should not ask for approval to change it back". Pressing Undo is the approval.
+
+Assistant-selected details of that change (2026-12-10):
+
+- **Undo runs through approve.** The undo route stores the inverse proposal already
+  `approving` and the panel calls approve at once, so the 60-second budget, item
+  results and retries of an approval apply unchanged. An interrupted undo stays
+  `approving` and its card offers "Finish applying"; it never turns into a card that
+  asks for approval.
+- **Undo never replaces a later change.** The approval card used to show what an undo
+  would replace. Without it, an item whose target no longer holds the values the
+  assistant's change left is not applied and says who changed it. Values are compared,
+  not revisions, because an alert's revision advances with every source event.
+  Prepare again remains the way to replace the later change after a preview.
+
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a
 proxy that buffers the stream delivers the turn only at its end, and a buffered turn

@@ -730,8 +730,10 @@ criteria of the 2026-12-07 change (A2–A19) map onto these items as noted.
     approve after cancel, or more than 60 minutes after preparation, is 409
     `proposal_not_pending` with nothing changed; that an `approving` proposal never
     expires; that Prepare again builds a new proposal from current state; and that
-    Undo of an applied proposal builds the inverse proposal, which still needs
-    approval, while creates offer no Undo.
+    one press of Undo on an applied proposal puts the change back without asking for
+    approval, with a retry undoing it once; that an undo leaves an item someone changed
+    since as it is and says who changed it, while Prepare again on it needs approval;
+    and that creates offer no Undo.
 12. **Never-list (A13).** Verify that no tool exists for deletes, operators, API keys,
     grants, tenant settings, removing a panel or deleting a note, and that a call to an
     unknown or forbidden tool name is refused inside the turn with nothing written.
