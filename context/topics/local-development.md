@@ -30,6 +30,8 @@ Include each source's preamble and scope corrections, plus the selected sections
   - [Prerequisites and configuration](../../../keep-delivery/docs/runbooks/development.md#prerequisites-and-configuration)
   - [Start the implemented workloads](../../../keep-delivery/docs/runbooks/development.md#start-the-implemented-workloads)
   - [Verification commands](../../../keep-delivery/docs/runbooks/development.md#verification-commands)
+  - [Run smoke on GitHub (the default)](../../../keep-delivery/docs/runbooks/development.md#run-smoke-on-github-the-default)
+  - [The finish gate](../../../keep-delivery/docs/runbooks/development.md#the-finish-gate)
 - [workspace-development](../../../keep-delivery/docs/repository-workspace.md) — implementation; preamble required.
   - [Checkout and dependencies](../../../keep-delivery/docs/repository-workspace.md#checkout-and-dependencies)
   - [Run and verify locally](../../../keep-delivery/docs/repository-workspace.md#run-and-verify-locally)
@@ -52,6 +54,7 @@ No additional topic prerequisites.
 
 - [keep-delivery instructions](../../../keep-delivery/AGENTS.md)
 - `keep-delivery/scripts/local*`
+- `keep-delivery/scripts/smoke*`
 - `keep-delivery/docs/runbooks/development.md`
 
 ## Verification checks

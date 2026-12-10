@@ -1152,7 +1152,9 @@
       "sections": [
         "Prerequisites and configuration",
         "Start the implemented workloads",
-        "Verification commands"
+        "Verification commands",
+        "Run smoke on GitHub (the default)",
+        "The finish gate"
       ],
       "include_preamble": true
     }
@@ -2727,6 +2729,7 @@
       ],
       "path_globs": [
         "keep-delivery/scripts/local*",
+        "keep-delivery/scripts/smoke*",
         "keep-delivery/docs/runbooks/development.md"
       ],
       "requires": [],
