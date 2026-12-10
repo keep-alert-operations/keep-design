@@ -11,6 +11,13 @@ labelled in the [design register](../decisions/design-register.md#rev-79--keep-a
 Other specifications keep their contracts; where this one differs, the affected section
 carries a REV-79 banner.
 
+**Later user decision — 2026-12-10 (REV-80).** The assistant sees the alerts the user
+selected in a list, so "assign them to me" works on the selection. The user approved the
+[selected alerts mock](https://claude.ai/artifact/C5EpE9m3gESSo8czUqXVmC) (version
+1796905000-1c9a), and the built UI follows it. Sections 2 to 6 carry the rules;
+assistant-selected details are in the
+[design register](../decisions/design-register.md#rev-80--the-assistant-sees-the-selected-alerts-2026-12-10).
+
 ## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
@@ -57,6 +64,16 @@ can do it.
   `context`). keep-api reads the named objects with the user's access before it tells
   the model about them; objects the user can't read are dropped silently. The panel
   header shows "Sees your screen: <label>".
+- **Selected alerts (REV-80):** in the Feed and in a preset's results, grouped or not,
+  each message also carries the ticked alerts (at most 100). The header then shows
+  "N selected" and leaves out the list's total; a long label is cut, the count never is.
+  A new chat offers suggestions for the selection, and the sent message shows
+  "N selected alerts", also after the chat is reopened. Users with view access send no
+  selection, although preset results show them checkboxes.
+- **What "them" means (REV-80):** "them", "these" or a request that names no alerts means
+  the selected alerts; "the critical ones" means part of them. A request that describes
+  other alerts ("all firing critical alerts") uses the description. With nothing selected
+  and no alerts named in the chat, the assistant asks which alerts.
 
 ## 3. What it can do
 
@@ -75,6 +92,7 @@ history and live publishing.
 | Q4 | Counts and reports | Alert counts, the incident period report |
 | Q5 | Write a filter | CEL validation for the tenant's CEL profile (Global uses its v1 fields) |
 | Q6 | Explain a rule or window | Correlation rule detail, history and diagnostics; maintenance windows and their test |
+| Q7 | Read the selected alerts (REV-80) | A short row for each selected alert, in pages of at most 24 KiB; on request the latest 3 notes and 3 history entries of the first 30, with the number left out |
 
 **Alert changes (edit):**
 
@@ -139,8 +157,16 @@ away, the turn is cancelled and whatever finished is kept.
   per Product API process, waiting at most 3 seconds for a slot (429 `assistant_busy`,
   Retry-After 10).
 - A message is 1–4,000 characters. Try again after a failed turn sends the same text
-  as a new message with a new `command_id`; the failed turn stays in the chat. The model sees the chat's last 20 messages, the
+  as a new message with a new `command_id`; the failed turn stays in the chat. It sends
+  the screen context the message was first sent with, selected alerts included, although
+  the screen changed since (REV-80). The model sees the chat's last 20 messages, the
   screen context and the tool results of this turn.
+- The selection is read once, when the message is stored (REV-80). A later change of the
+  selection doesn't affect a running turn or its card. The model is told how many alerts
+  are selected, never their IDs. For all of them it passes `alert_ids: ["selected"]` to a
+  change tool, and keep-api puts the stored IDs in their place before it validates the
+  call, so proposals hold real IDs. Without a selection that value is refused inside the
+  turn.
 - Alert, incident and other tenant text reaches the model only inside tool results,
   marked as data. The assistant never fetches URLs.
 - Output is plain text. Keep never evaluates Markdown or HTML from the model (SC 21).
@@ -169,15 +195,23 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `POST /chats` | `{command_id}` | 201 `{id, title, created_at, updated_at}`; title is "New chat" until the first message names it. |
 | `GET /chats/{chat_id}` | — | `{id, title, created_at, updated_at, messages: Message[], proposals: Proposal[]}`. 404 for another user's chat or one older than 30 days. |
 | `POST /chats/{chat_id}/messages` | `{command_id, text, context}` | `text/event-stream` (below). Errors before the stream starts are JSON. |
-| `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}]}` | `Proposal` with item results. Route budget 60 s. |
+| `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}], selected_alert_ids?}` | `Proposal` with item results. Route budget 60 s. `meta.alert_revisions` (REV-80) maps the alerts in `selected_alert_ids` and the alerts the card's items target to their current revisions, as far as the user can read them; it is left out when there are none. |
 | `POST /proposals/{id}/cancel` | `{command_id}` | `Proposal` (`cancelled`). |
 | `POST /proposals/{id}/prepare-again` | `{command_id}` | `{message, proposal}`: a new assistant message holding a new pending proposal built from the same operations against current state. |
 | `POST /proposals/{id}/undo` | `{command_id}` | `{message, proposal}`: the inverse proposal (section 7), already `approving`. The panel runs it at once with `approve`. |
 
 `context` is `{section, alert_id?, incident_id?, preset_id?, dashboard_id?, rule_id?,
-window_id?, feed?: {cel, q, include_suppressed}}`. `section` is one of `alerts`,
-`incidents`, `presets`, `dashboards`, `rules`, `maintenance`, `reports`, `admin`,
-`other`.
+window_id?, feed?: {cel, q, include_suppressed}, selected_alert_ids?}`. `section` is one
+of `alerts`, `incidents`, `presets`, `dashboards`, `rules`, `maintenance`, `reports`,
+`admin`, `other`.
+
+`selected_alert_ids` (REV-80) holds at most 100 canonical UUIDs; more, or anything else,
+is 422 and stores nothing. Repeated IDs count once. keep-api keeps the alerts of this
+tenant that are not retired and drops the rest silently. An empty or missing list leaves
+the command's fingerprint as it was before REV-80, so a retry that crosses the deployment
+still replays. On approve the list is not part of the command: the revisions are read
+from PostgreSQL after the items ran, and again for every replayed answer, and they are
+stored neither in the receipt nor in the proposal.
 
 **Stream events.** Each event is `event: <name>` with a JSON `data:` line; a comment
 line `: ping` is sent every 15 seconds.
@@ -196,8 +230,9 @@ events, without calling the model again; while the original still runs it is 409
 `assistant_turn_running`.
 
 **Message:** `{id, role: "user" | "assistant", created_at, text?, context_label?,
-steps?: Step[], blocks?: Block[]}`. User messages carry `text` and `context_label`;
-assistant messages carry `steps` and `blocks`.
+selected_alerts?, steps?: Step[], blocks?: Block[]}`. User messages carry `text`,
+`context_label` and, when alerts were selected, their number in `selected_alerts`
+(REV-80); assistant messages carry `steps` and `blocks`.
 
 **Blocks** (assistant only; every value is built by keep-api from tool results, never
 taken from model text, except paragraph text):
@@ -273,6 +308,16 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
   never defaulted (incident operations 1).
 - **Prepare again** builds a new proposal from the same operations against current
   state; the old one stays as it was.
+- **The selection after an approval or an Undo (REV-80).** The selected alerts stay
+  selected, so the user can go on with "now add a note to them". Alerts that no longer
+  match the list's filter leave the selection; an alert whose row is only not loaded
+  stays. The list takes the current revisions from the approve answer, so a bulk action
+  pressed right after it doesn't meet a conflict with the assistant's own change. That
+  includes an alert of the card ticked while the change ran or before the list rereads;
+  an alert changed only through its incident must be selected when the user approves. It
+  drops alerts only on an answer from a search that has caught up with the change; a
+  failed, refused or late search drops nothing. The Feed and preset results read their
+  rows again.
 
 ## 7. Undo (REV-79)
 

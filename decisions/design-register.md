@@ -2819,6 +2819,60 @@ and nullable columns), stays in place and is never rolled back; code reverts by
 reverting the merge commits. Original issue IDs and REV numbering are unchanged.
 Executed evidence belongs in delivery.
 
+## REV-80 — The assistant sees the selected alerts (2026-12-10)
+
+User decisions. The user asked: "i want the assistant to be able to see selected alerts
+and edit them. for example i want to select multiple alerts and tell the assistant to
+assign them to me" (2026-12-10). The same day they approved the
+[selected alerts mock](https://claude.ai/artifact/C5EpE9m3gESSo8czUqXVmC) (version
+1796905000-1c9a, "Approve the mock") and then the plan ("Approve the plan"). The built
+UI follows the mock. The contract is in [Keep assistant](../specs/spec-assistant.md)
+sections 2 to 6. The mock settles:
+
+- **What it sees.** Each message carries the alerts ticked in the Feed or in a preset's
+  results. The panel shows "N selected", a new chat offers suggestions for the selection,
+  and each sent message shows how many alerts it was sent with.
+- **What "them" means.** "Them", "these" or no alerts named means the selection; a
+  description of other alerts means the description; with nothing selected it asks.
+- **A message keeps its alerts.** A later change of the selection doesn't change a card,
+  and Try again sends the same alerts.
+- **The selection stays after approval.** Alerts that leave the list after the change also
+  leave the selection.
+
+Assistant-selected details (2026-12-10):
+
+- **Contract.** Optional additions only: `selected_alert_ids` in the message context and
+  in the approve body, `selected_alerts` (a count) on a user message and
+  `meta.alert_revisions` in the approve answer. No migration and no keep-domain change.
+- **The model gets a count, not IDs.** It passes `"selected"` for the whole selection.
+  Copying 100 UUIDs would take most of the model's output limit, and one wrong character
+  changes the target. keep-api fills in the IDs before validation.
+- **One read for the selection.** `read_selected_alerts` returns short rows, so that 100
+  alerts fit in a turn's 12 tool calls. Notes and history cover the first 30 alerts, and
+  the answer says how many were left out.
+- **Revisions come from PostgreSQL.** Search trails an approval by seconds, and one stale
+  revision fails a whole bulk action. Linking alerts, and an incident that resolves
+  because all its alerts did, also advance alert revisions, so the approve answer covers
+  every selected alert and not only the changed ones.
+- **"Left the list" means it no longer matches.** The page asks search for the list's
+  filter together with the selected IDs, because a group shows only its first rows.
+- **View access.** A viewer's ticked rows in a preset are not sent, as the Feed shows them
+  no checkboxes.
+- **Try again keeps the whole context.** It used to send the current screen; it now sends
+  the filter and the open object of the first try too, not only its alerts.
+- **Preset results reread after an approval,** as the Feed already did.
+- **Text as written.** Tool results reach the model with non-ASCII text as it is instead
+  of `\uXXXX`, for every tool, which keeps Hebrew results within the result limit.
+
+Accepted risks: raising a revision also accepts a colleague's change made since the row
+was ticked, which the list shows once it rereads; an index that stays behind for more than
+30 seconds leaves alerts that stopped matching selected, where the count and the next card
+still show them; and the model can pick the wrong part of a selection, which the card
+shows before approval. The API refuses unknown fields, so it is deployed before the UI and
+the UI is rolled back first. Left out: a button on the bulk bar, selecting incidents, more
+than 100 alerts, and remembering an earlier message's selection. Original issue IDs and
+REV numbering are unchanged. Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording

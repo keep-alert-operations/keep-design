@@ -683,7 +683,8 @@ The plan criteria of the 2026-11-18 change (A1–A11) map onto these items as no
 Check [Keep assistant](../specs/spec-assistant.md) and the REV-79 banners in alert
 operations 18 and 27, incident operations 9, tenant access 8, shared system contracts 9
 and 19, observability 4 and 7–9, and reliability operations 8, 10 and 12. The plan
-criteria of the 2026-12-07 change (A2–A19) map onto these items as noted.
+criteria of the 2026-12-07 change (A2–A19) map onto these items as noted. Items 19 to
+24 cover the selected alerts (REV-80).
 
 1. **Storage (A2).** Verify that migration 0072 creates the chat, message and proposal
    tables with forced row-level security, exactly a `tenant_scope` policy for
@@ -776,3 +777,36 @@ criteria of the 2026-12-07 change (A2–A19) map onto these items as noted.
     assign four firing alerts to themselves and approve, after which the Feed shows
     them Acknowledged with highlighted cells and the alert history shows "via
     assistant".
+19. **Selected alerts (REV-80).** Verify that with three alerts selected, "assign them to
+    me" stores one proposal with exactly those three, that nothing changes before
+    approval, and that approval assigns them with the "via assistant" marker; that a call
+    naming two of five selected alerts makes a two-item card; that `"selected"` works for
+    every change tool with `alert_ids`, is stored as real IDs, so Prepare again works, and
+    without a selection returns an error to the model and makes no card.
+20. **Selection isolation and bounds (REV-80).** Verify that selected IDs of another
+    tenant, retired or unknown are dropped silently: nothing about them is in the system
+    prompt, the tool results or the stored message, and the count is the readable ones;
+    that the system prompt never holds a selected ID; that 101 IDs or a non-UUID is 422
+    with no message stored; that repeated IDs count once; and that a message without a
+    selection has the same receipt fingerprint as before REV-80.
+21. **Reading the selection (REV-80).** Verify that 100 selected alerts with
+    maximum-length Hebrew text are read in at most 5 calls, each result within 24 KiB and
+    naming where to continue, with every alert returned once; and that with notes and
+    history the first 30 are read in at most 4 calls and the number left out is stated.
+22. **Selection in the panel (REV-80).** Verify in the Feed and in preset results, grouped
+    and not: "N selected" with the total hidden and a long name cut; suggestions for the
+    selection, in the singular for one alert; "N selected alerts" on the message, also
+    after the chat is reopened; no chip and no IDs after the selection is cleared, or for a
+    viewer who ticks rows in a preset; and that Try again sends the alerts of the first try
+    although the selection changed.
+23. **Selection after approval and Undo (REV-80).** Verify that alerts that still match
+    the list stay selected even when a group doesn't show their row, and that the next
+    bulk command carries their new revisions and succeeds after an assignment, after
+    linking to an incident and after resolving every alert of an incident; that alerts that
+    no longer match leave the selection; and that an answer from before the index caught
+    up, or a failed search, drops nothing.
+24. **Real model (REV-80).** Verify with the configured model, three runs each: "assign
+    them to me" with three selected; "assign the critical ones to me" with five selected;
+    "assign them to me" with nothing selected, which asks; "find the critical alerts nobody
+    owns" with three selected, which searches; and "has anyone worked on these before?",
+    which answers from notes and history. Record every result, misses included.
