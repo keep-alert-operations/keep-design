@@ -18,6 +18,11 @@ selected in a list, so "assign them to me" works on the selection. The user appr
 assistant-selected details are in the
 [design register](../decisions/design-register.md#rev-80--the-assistant-sees-the-selected-alerts-2026-12-10).
 
+**Later user decision — 2026-12-11 (REV-81).** A change waiting for approval is cancelled
+when the user sends a new message in its chat, so only the latest card can be approved.
+Sections 5 and 6 carry the rules; assistant-selected details are in the
+[design register](../decisions/design-register.md#rev-81--a-new-message-cancels-the-waiting-change-2026-12-11).
+
 ## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
@@ -218,7 +223,7 @@ line `: ping` is sent every 15 seconds.
 
 | Event | Data |
 |---|---|
-| `turn` | `{user_message: Message}`, first, after the message is stored |
+| `turn` | `{user_message: Message, cancelled_proposal_ids?: [id]}`, first, after the message is stored. `cancelled_proposal_ids` (REV-81) names the waiting proposals this message cancelled (section 6) and is left out when there are none; IDs only, so the event stays small whatever the cards' size. When even the IDs would take the event over 60 KiB, it carries `cancelled_proposals_truncated: true` instead and the client reads the chat after the turn. |
 | `step` | `{id, state: "running" \| "done" \| "failed", label, detail?, detail_kind?: "cel" \| "text"}` |
 | `message` | `{message: Message}`, the stored assistant message |
 | `proposal` | `{proposal: Proposal}`; when the event would exceed 60 KiB it is `{proposal_id, truncated: true}` and the client reads the chat (`GET /chats/{chat_id}`) |
@@ -253,7 +258,9 @@ does not put the CEL in the URL (SC 3).
 
 **Proposal:** `{id, chat_id, message_id, state, title, icon, created_at, expires_at,
 decided_at?, summary?: {label, fields: FieldRow[], note?}, items: Item[], footnote?,
-actions?: Action[], undo_of?, can_undo}`. `actions` uses the `actions` block's item
+actions?: Action[], undo_of?, can_undo, cancelled_by_message?}`. `cancelled_by_message`
+is true on a proposal a later user message cancelled (REV-81) and left out otherwise.
+`actions` uses the `actions` block's item
 kinds; a `reply` sends its text as the user's next message (for example "Also resolve
 the alert", "Change the time"), and `open` opens an object (for example "Open in
 editor"). `state` is `pending`, `approving`, `applied`, `partial`,
@@ -308,6 +315,23 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
   never defaulted (incident operations 1).
 - **Prepare again** builds a new proposal from the same operations against current
   state; the old one stays as it was.
+- **A new message cancels the waiting change (REV-81).** When the user sends a message
+  in a chat, keep-api cancels that chat's `pending`, unexpired proposals in the same
+  transaction that stores the message, sets their `decided_at` and marks them
+  `cancelled_by_message`. This holds for any message, a card's `reply` action and a typed
+  "yes" included: approval is the card's button. `approving` proposals (an approval or an
+  Undo under way) and expired ones are left as they are, and so are other chats. An
+  approve that arrives after the message is 409 `proposal_not_pending`; an approve that
+  reached `approving` first finishes. A retried message replays its `turn` event and
+  cancels nothing more. A proposal whose turn ends after a later message of the chat was
+  stored (two tabs) is stored already `cancelled_by_message`, so a chat never shows two
+  cards waiting because of messages. Prepare again and Undo cancel nothing.
+- **The cancelled card (REV-81).** The panel shrinks a `cancelled_by_message` card to
+  one line: its icon, title, the Cancelled chip, "Cancelled because you wrote again ·
+  nothing changed." and Prepare it again, so a change lost to a failed turn can be
+  brought back. A card cancelled with its Cancel button keeps its full look. The model
+  sees such a proposal as "cancelled when the user wrote again"; when the user asks for
+  it as it was ("yes, do it"), it prepares it again.
 - **The selection after an approval or an Undo (REV-80).** The selected alerts stay
   selected, so the user can go on with "now add a note to them". Alerts that no longer
   match the list's filter leave the selection; an alert whose row is only not loaded

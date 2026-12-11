@@ -2873,6 +2873,43 @@ the UI is rolled back first. Left out: a button on the bulk bar, selecting incid
 than 100 alerts, and remembering an earlier message's selection. Original issue IDs and
 REV numbering are unchanged. Executed evidence belongs in delivery.
 
+## REV-81 — A new message cancels the waiting change (2026-12-11)
+
+User decision. The user reported that after asking the assistant for a correlation rule
+and then to "change the time to be within 20 minutes instead of 10", two cards waited for
+approval and the first could still be approved: "the suggestion for approval should be
+removed from the chat when the user writes something else" (2026-12-11). They approved the
+plan the same day ("Approve the plan") and chose the one-line look for the old card ("One
+line (Recommended)"). No mock: it is a fix on an existing screen. The contract is in
+[Keep assistant](../specs/spec-assistant.md) sections 5 and 6.
+
+Assistant-selected details (2026-12-11):
+
+- **keep-api cancels, in the message's transaction.** Cancelling in the panel would leave
+  the old card approvable from another tab, a retry or a reopened chat.
+- **Any message counts,** a card's reply action and a typed "yes" included. Telling "yes"
+  apart would mean interpreting the user's words; approval is the card's button. The model
+  sees the card as "cancelled when the user wrote again" and prepares it again when asked.
+- **The existing `cancelled` state plus a flag.** `cancelled_by_message` lives in the
+  proposal's document, so no migration changes the state list of 0072.
+- **Only pending, unexpired cards.** An approval or an Undo under way keeps running, and
+  an expired card stays expired. Prepare again and Undo cancel nothing: they are presses
+  on a card the user sees.
+- **A late card is born cancelled.** The one-running-turn guard is per process, so two tabs
+  on two replicas can overlap; a card whose turn ends after a later message is stored
+  already cancelled.
+- **IDs in the stream.** The `turn` event carries `cancelled_proposal_ids`, not the cards:
+  the panel refuses frames over 64 KiB, and a 100-item card would make the message
+  impossible to show or resend.
+- **Prepare it again on the one-line card.** A turn can fail after the cancel (model down,
+  timeout, Stop); the button brings the change back from its stored operations.
+
+Accepted risk: a user who types "yes" instead of pressing Approve gets a fresh card to
+approve, built by the model from the chat, which can differ from the first; it is a
+preview, and nothing changes until it is approved. Left out: Prepare again cancelling
+other waiting cards. Original issue IDs and REV numbering are unchanged. Executed evidence
+belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording
