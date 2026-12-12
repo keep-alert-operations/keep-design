@@ -360,6 +360,15 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
   drops alerts only on an answer from a search that has caught up with the change; a
   failed, refused or late search drops nothing. The Feed and preset results read their
   rows again.
+- **Rows show the approved values at once (REV-80, 2026-12-12).** Alert items run one
+  after another and search trails each by about a second, so the last rows would still
+  show their old values when the card says applied. Until search returns an alert at the
+  revision the approve answer gave for it, or a newer one, its row in an alert list (the
+  Feed, preset results and their groups) shows the status and owner its applied item set,
+  with that revision; from then on the row is search's. An approval also counts as the
+  user's own command for the live refresh, like the list's own commands, so the list
+  rereads quickly once search catches up. Which rows match, their order, counts and
+  dashboard panels still follow search.
 
 ## 7. Undo (REV-79)
 

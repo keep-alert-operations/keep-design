@@ -2873,6 +2873,27 @@ the UI is rolled back first. Left out: a button on the bulk bar, selecting incid
 than 100 alerts, and remembering an earlier message's selection. Original issue IDs and
 REV numbering are unchanged. Executed evidence belongs in delivery.
 
+Later user decision (2026-12-12): rows show the approved values at once. The user reported
+that after the assistant resolved several alerts "the chat showed it was done but the last
+alerts had a bit of a delay before they were resolved", and chose the frontend fix
+("build option 1") over one bulk command per approval, which would undo REV-79's rule
+that one item can fail while the others apply. No mock: it is a fix on an existing
+screen. The contract is in [Keep assistant](../specs/spec-assistant.md) section 6.
+Assistant-selected details:
+
+- **The card's own values,** status and owner from each applied item's rows, guarded by
+  the revision in `meta.alert_revisions`: a row that search returns at that revision or
+  newer is search's. An item without a revision there is left as search shows it.
+- **Alert lists only.** Dashboard table panels keep following search, because a paused
+  dashboard must not change, and counts can't be corrected row by row.
+- **No new polling.** The indexer already fires a live hint when search advances; the
+  approval now expedites the live refresh as the list's own commands do.
+- **The values last five minutes,** like the highlight, and a newer approval of the same
+  alert wins.
+
+Accepted risk: a change by someone else between the item's commit and the approve answer's
+revision read shows the assistant's value until search catches up, about a second.
+
 ## REV-81 — A new message cancels the waiting change (2026-12-11)
 
 User decision. The user reported that after asking the assistant for a correlation rule
