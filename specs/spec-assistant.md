@@ -18,6 +18,13 @@ selected in a list, so "assign them to me" works on the selection. The user appr
 assistant-selected details are in the
 [design register](../decisions/design-register.md#rev-80--the-assistant-sees-the-selected-alerts-2026-12-10).
 
+**Later user decision — 2026-12-11 (REV-81).** A change waiting for approval is cancelled
+when the user sends a new message in its chat, so only the latest card can be approved.
+Later the same decision (2026-12-12): a chat has at most one card waiting, so a new card,
+from Prepare again for example, replaces the one that waited. Sections 5 and 6 carry the
+rules; assistant-selected details are in the
+[design register](../decisions/design-register.md#rev-81--a-new-message-cancels-the-waiting-change-2026-12-11).
+
 ## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
@@ -197,7 +204,7 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `POST /chats/{chat_id}/messages` | `{command_id, text, context}` | `text/event-stream` (below). Errors before the stream starts are JSON. |
 | `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}], selected_alert_ids?}` | `Proposal` with item results. Route budget 60 s. `meta.alert_revisions` (REV-80) maps the alerts in `selected_alert_ids` and the alerts the card's items target to their current revisions, as far as the user can read them; it is left out when there are none. |
 | `POST /proposals/{id}/cancel` | `{command_id}` | `Proposal` (`cancelled`). |
-| `POST /proposals/{id}/prepare-again` | `{command_id}` | `{message, proposal}`: a new assistant message holding a new pending proposal built from the same operations against current state. |
+| `POST /proposals/{id}/prepare-again` | `{command_id}` | `{message, proposal, cancelled_proposal_ids?}`: a new assistant message holding a new pending proposal built from the same operations against current state. `cancelled_proposal_ids` (REV-81) names the waiting proposals it replaced (section 6), left out when there are none. |
 | `POST /proposals/{id}/undo` | `{command_id}` | `{message, proposal}`: the inverse proposal (section 7), already `approving`. The panel runs it at once with `approve`. |
 
 `context` is `{section, alert_id?, incident_id?, preset_id?, dashboard_id?, rule_id?,
@@ -218,10 +225,10 @@ line `: ping` is sent every 15 seconds.
 
 | Event | Data |
 |---|---|
-| `turn` | `{user_message: Message}`, first, after the message is stored |
+| `turn` | `{user_message: Message, cancelled_proposal_ids?: [id]}`, first, after the message is stored. `cancelled_proposal_ids` (REV-81) names the waiting proposals this message cancelled (section 6) and is left out when there are none; IDs only, so the event stays small whatever the cards' size. When even the IDs would take the event over 60 KiB, it carries `cancelled_proposals_truncated: true` instead and the client reads the chat after the turn. |
 | `step` | `{id, state: "running" \| "done" \| "failed", label, detail?, detail_kind?: "cel" \| "text"}` |
 | `message` | `{message: Message}`, the stored assistant message |
-| `proposal` | `{proposal: Proposal}`; when the event would exceed 60 KiB it is `{proposal_id, truncated: true}` and the client reads the chat (`GET /chats/{chat_id}`) |
+| `proposal` | `{proposal: Proposal, cancelled_proposal_ids?: [id]}`; when the event would exceed 60 KiB it is `{proposal_id, truncated: true, cancelled_proposal_ids?}` and the client reads the chat (`GET /chats/{chat_id}`). `cancelled_proposal_ids` (REV-81) names the waiting proposals this card replaced (section 6), left out when there are none; a replayed turn carries them too. |
 | `error` | `{code, message}`; codes `assistant_model_unavailable`, `assistant_timeout`, `assistant_tool_limit`, `assistant_failed` |
 | `done` | `{}`, last |
 
@@ -253,7 +260,11 @@ does not put the CEL in the URL (SC 3).
 
 **Proposal:** `{id, chat_id, message_id, state, title, icon, created_at, expires_at,
 decided_at?, summary?: {label, fields: FieldRow[], note?}, items: Item[], footnote?,
-actions?: Action[], undo_of?, can_undo}`. `actions` uses the `actions` block's item
+actions?: Action[], undo_of?, can_undo, cancelled_by?}`. `cancelled_by` (REV-81) is
+`message` on a proposal a later user message cancelled and `newer_change` on one a newer
+waiting proposal replaced; it is left out otherwise, a card cancelled with its Cancel
+button included.
+`actions` uses the `actions` block's item
 kinds; a `reply` sends its text as the user's next message (for example "Also resolve
 the alert", "Change the time"), and `open` opens an object (for example "Open in
 editor"). `state` is `pending`, `approving`, `applied`, `partial`,
@@ -307,7 +318,37 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
   incident's severity (`editable: "severity"`) before approval. Incident severity is
   never defaulted (incident operations 1).
 - **Prepare again** builds a new proposal from the same operations against current
-  state; the old one stays as it was.
+  state. The new proposal replaces any proposal still waiting in the chat, the one it was
+  built from included (REV-81, below).
+- **A new message cancels the waiting change (REV-81).** When the user sends a message
+  in a chat, keep-api cancels that chat's `pending`, unexpired proposals in the same
+  transaction that stores the message, sets their `decided_at` and marks them
+  `cancelled_by: "message"`. This holds for any message, a card's `reply` action and a
+  typed "yes" included: approval is the card's button. `approving` proposals (an approval
+  or an Undo under way) and expired ones are left as they are, and so are other chats. An
+  approve that arrives after the message is 409 `proposal_not_pending`; an approve that
+  reached `approving` first finishes. A retried message replays its `turn` event and
+  cancels nothing more. A proposal whose turn ends after a later message of the chat was
+  stored (two tabs) is stored already cancelled by `message`.
+- **One waiting card per chat (REV-81).** Storing a `pending` proposal, from a turn or
+  from Prepare again, cancels the chat's other `pending`, unexpired proposals in the same
+  transaction, with `decided_at` and `cancelled_by: "newer_change"`: the newest stored
+  card wins, so Prepare again pressed while a turn runs is replaced by the turn's card.
+  The same exceptions hold (`approving`, expired, other chats). The answer or event that
+  carries the new proposal names the replaced ones in `cancelled_proposal_ids`; a retried
+  Prepare again replays its answer and cancels nothing more. Undo cancels nothing: its
+  proposal starts `approving`.
+- **The cancelled card (REV-81).** The panel shrinks a card with `cancelled_by` to one
+  line: its icon, title, the Cancelled chip, a note and Prepare it again, so a change lost
+  to a failed turn, or replaced, can be brought back. The note is "Cancelled because you
+  wrote again · nothing changed." for `message` and "Replaced by a newer change · nothing
+  changed." for `newer_change`. A card cancelled with its Cancel button keeps its full
+  look. The panel keeps the IDs it was told are cancelled, so an answer or event arriving
+  later never shows such a card as waiting again. The model sees these proposals as
+  "cancelled when the user wrote again" or "replaced by a newer change"; when the user
+  asks for a change cancelled by their message as it was ("yes, do it"), it prepares it
+  again. A proposal stored by the first REV-81 build with `cancelled_by_message: true`
+  reads as `message`.
 - **The selection after an approval or an Undo (REV-80).** The selected alerts stay
   selected, so the user can go on with "now add a note to them". Alerts that no longer
   match the list's filter leave the selection; an alert whose row is only not loaded

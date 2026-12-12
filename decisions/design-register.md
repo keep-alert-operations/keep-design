@@ -2873,6 +2873,67 @@ the UI is rolled back first. Left out: a button on the bulk bar, selecting incid
 than 100 alerts, and remembering an earlier message's selection. Original issue IDs and
 REV numbering are unchanged. Executed evidence belongs in delivery.
 
+## REV-81 — A new message cancels the waiting change (2026-12-11)
+
+User decision. The user reported that after asking the assistant for a correlation rule
+and then to "change the time to be within 20 minutes instead of 10", two cards waited for
+approval and the first could still be approved: "the suggestion for approval should be
+removed from the chat when the user writes something else" (2026-12-11). They approved the
+plan the same day ("Approve the plan") and chose the one-line look for the old card ("One
+line (Recommended)"). No mock: it is a fix on an existing screen. The contract is in
+[Keep assistant](../specs/spec-assistant.md) sections 5 and 6.
+
+Assistant-selected details (2026-12-11):
+
+- **keep-api cancels, in the message's transaction.** Cancelling in the panel would leave
+  the old card approvable from another tab, a retry or a reopened chat.
+- **Any message counts,** a card's reply action and a typed "yes" included. Telling "yes"
+  apart would mean interpreting the user's words; approval is the card's button. The model
+  sees the card as "cancelled when the user wrote again" and prepares it again when asked.
+- **The existing `cancelled` state plus a reason.** `cancelled_by` (`message` or
+  `newer_change`) lives in the proposal's document, so no migration changes the state
+  list of 0072. A card stored with the first build's `cancelled_by_message: true` reads as
+  `message`.
+- **Only pending, unexpired cards.** An approval or an Undo under way keeps running, and
+  an expired card stays expired. Undo cancels nothing: its change starts `approving` and
+  never waits.
+- **A late card is born cancelled.** The one-running-turn guard is per process, so two tabs
+  on two replicas can overlap; a card whose turn ends after a later message is stored
+  already cancelled.
+- **IDs in the stream.** The `turn` event carries `cancelled_proposal_ids`, not the cards:
+  the panel refuses frames over 64 KiB, and a 100-item card would make the message
+  impossible to show or resend.
+- **Prepare it again on the one-line card.** A turn can fail after the cancel (model down,
+  timeout, Stop); the button brings the change back from its stored operations.
+
+Accepted risk: a user who types "yes" instead of pressing Approve gets a fresh card to
+approve, built by the model from the chat, which can differ from the first; it is a
+preview, and nothing changes until it is approved.
+
+Later user decision (2026-12-12), before REV-81 merged: one waiting card per chat. The user
+found that pressing Prepare it again on the cancelled card left two cards waiting ("when
+you press the prepare it again button you will still have two suggestions that need an
+approval"). They approved the plan ("Approve the plan") and chose to keep Prepare it again
+on the replaced card ("With Prepare it again (Recommended)"). Assistant-selected details:
+
+- **Storing a waiting card replaces the chat's other waiting cards,** in the same
+  transaction, as `cancelled_by: "newer_change"`: the newest stored card wins. This covers
+  Prepare again (also on a card that still waits, which the API allows; REV-79's "the old
+  one stays as it was" no longer holds) and a turn's card that arrives after Prepare again
+  was pressed during the turn. A turn's card stored after a later user message is still
+  born cancelled (`message`).
+- **IDs in the answers.** The prepare-again answer and the `proposal` event carry
+  `cancelled_proposal_ids`; a turn stores them with its state, so a replayed stream names
+  them too. The panel remembers cancelled IDs, so an answer or event that arrives later or
+  out of order never brings back an Approve button.
+- **The replaced card** has the one-line look with "Replaced by a newer change · nothing
+  changed." and Prepare it again, which brings it back and replaces the newer card in turn.
+  The model sees it as "replaced by a newer change".
+- Not chosen: hiding Prepare it again while another card waits. It holds in one tab only; a
+  running turn's card, another tab or the API would still add a second card.
+
+Original issue IDs and REV numbering are unchanged. Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording

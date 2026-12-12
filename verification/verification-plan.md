@@ -684,7 +684,8 @@ Check [Keep assistant](../specs/spec-assistant.md) and the REV-79 banners in ale
 operations 18 and 27, incident operations 9, tenant access 8, shared system contracts 9
 and 19, observability 4 and 7–9, and reliability operations 8, 10 and 12. The plan
 criteria of the 2026-12-07 change (A2–A19) map onto these items as noted. Items 19 to
-24 cover the selected alerts (REV-80).
+24 cover the selected alerts (REV-80); items 25 to 27 cover a new message cancelling
+the waiting change and one waiting card per chat (REV-81).
 
 1. **Storage (A2).** Verify that migration 0072 creates the chat, message and proposal
    tables with forced row-level security, exactly a `tenant_scope` policy for
@@ -810,3 +811,37 @@ criteria of the 2026-12-07 change (A2–A19) map onto these items as noted. Item
     "assign them to me" with nothing selected, which asks; "find the critical alerts nobody
     owns" with three selected, which searches; and "has anyone worked on these before?",
     which answers from notes and history. Record every result, misses included.
+25. **A new message cancels the waiting change (REV-81).** Verify that a message sent while
+    a card waits ends that card `cancelled` with `cancelled_by: "message"` and `decided_at`,
+    in the transaction that stores the message; that approving it afterwards is 409
+    `proposal_not_pending` with nothing changed, while the new card approves; that the
+    message's `turn` event names the card in `cancelled_proposal_ids` and a message that
+    cancels nothing has no such key; that a retried message replays the same `turn` event
+    and cancels nothing more; that `approving` cards (an interrupted approval, an Undo),
+    expired cards and other chats' cards are left as they are; that a card whose turn ends
+    after a later message was stored is stored already cancelled; that the chat list counts
+    no pending card for the chat; that a card cancelled with its Cancel button has no
+    `cancelled_by`; that a card stored with the first build's `cancelled_by_message` reads
+    as `message`; and that Prepare again on a message-cancelled card, also after a turn
+    that failed with the model down, gives a new pending card that approves.
+26. **The cancelled card in the panel (REV-81).** Verify that as soon as the message is
+    stored the old card shows one line, with its title, the Cancelled chip, "Cancelled
+    because you wrote again · nothing changed." and Prepare it again, without rows,
+    Approve, Cancel or actions; that a card's reply action does the same; that reopening
+    the chat shows the same; and, with the configured model, that asking for a correlation
+    rule and then "make it 20 minutes" leaves one card to approve, and that "yes" after a
+    card for selected alerts gives a fresh card for the same alerts.
+27. **One waiting card per chat (REV-81).** Verify that Prepare again, on any card of the
+    chat including one that still waits, stores the new card pending and ends the chat's
+    other waiting cards `cancelled` with `cancelled_by: "newer_change"` and `decided_at` in
+    the same transaction; that approving a replaced card is 409 `proposal_not_pending`
+    with nothing changed, while the new card approves; that the prepare-again answer
+    names them in `cancelled_proposal_ids` and a retried Prepare again replays it and
+    cancels nothing more; that a turn's card stored while a Prepare again card waits
+    replaces it, its `proposal` event names it and a retried message replays the same
+    events; that `approving`, expired and other chats' cards are left as they are and
+    Undo cancels nothing; and, in the panel, that the replaced card shows one line with
+    "Replaced by a newer change · nothing changed." and Prepare it again, that only the
+    newest card has Approve whichever of the answer and the event arrives first, that
+    reopening the chat shows the same, and, with the configured model, that Prepare it
+    again on the cancelled 10-minute rule leaves one card to approve.
