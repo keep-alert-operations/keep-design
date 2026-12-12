@@ -2808,6 +2808,30 @@ Assistant-selected details of that change (2026-12-10):
   not revisions, because an alert's revision advances with every source event.
   Prepare again remains the way to replace the later change after a preview.
 
+User decision (2026-12-12):
+
+- **Message history in the composer.** "in the assistant i want that the user will be
+  able to use the arrows in the keyboard to use the prompt history of the chat just
+  like in the claude UI". No mock: it changes keys, not the screen. The contract is in
+  [Keep assistant](../specs/spec-assistant.md) section 2.
+
+Assistant-selected details of that change (2026-12-12):
+
+- **The open chat's messages.** The history is what the user sent in the open chat,
+  in the log's order, a message that was not sent and one still running included; a
+  message repeated in a row counts once; a new chat has none. It is read from the
+  chat, so nothing goes to local storage and other chats and tabs stay out of it.
+- **The caret first.** Up recalls when the caret is at the start, Down when it is at
+  the end, or either when the box shows a recalled message unedited; otherwise the
+  arrow moves the caret. A long or multi-line draft is crossed row by row before
+  anything is recalled, so a draft is never replaced by an arrow meant for the caret.
+  A text box cannot cheaply tell the rows of a wrapped line apart, so the caret's
+  place stands in for "the first row" of a prompt box.
+- **The draft comes back.** Down after the newest message restores what was being
+  typed. An edit to a recalled message is sent as a new message, and is dropped when
+  the user walks on to another one. Arrows with a modifier, and while an input method
+  composes, are left alone.
+
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a
 proxy that buffers the stream delivers the turn only at its end, and a buffered turn

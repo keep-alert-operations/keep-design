@@ -685,7 +685,8 @@ operations 18 and 27, incident operations 9, tenant access 8, shared system cont
 and 19, observability 4 and 7–9, and reliability operations 8, 10 and 12. The plan
 criteria of the 2026-12-07 change (A2–A19) map onto these items as noted. Items 19 to
 24 cover the selected alerts (REV-80); items 25 to 27 cover a new message cancelling
-the waiting change and one waiting card per chat (REV-81).
+the waiting change and one waiting card per chat (REV-81); item 28 covers the
+composer's message history (REV-79, 2026-12-12).
 
 1. **Storage (A2).** Verify that migration 0072 creates the chat, message and proposal
    tables with forced row-level security, exactly a `tenant_scope` policy for
@@ -845,3 +846,10 @@ the waiting change and one waiting card per chat (REV-81).
     newest card has Approve whichever of the answer and the event arrives first, that
     reopening the chat shows the same, and, with the configured model, that Prepare it
     again on the cancelled 10-minute rule leaves one card to approve.
+28. **Message history in the composer (REV-79).** Verify that Up in the composer recalls
+    the messages sent in the open chat, newest first, a reopened chat's included, and
+    that Down walks back to the draft being typed; that in a typed or multi-line draft
+    Up first moves the caret to the start and only then recalls, while an unedited
+    recalled message moves on at once; that Shift with an arrow recalls nothing; that a
+    recalled message, edited and sent, is sent as a new message and is recalled next;
+    and that a new chat has nothing to recall.
