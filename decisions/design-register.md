@@ -2932,6 +2932,21 @@ on the replaced card ("With Prepare it again (Recommended)"). Assistant-selected
 - Not chosen: hiding Prepare it again while another card waits. It holds in one tab only; a
   running turn's card, another tab or the API would still add a second card.
 
+Later user decision (2026-12-12), after REV-81 merged: the cancelled card keeps its
+preview. Seeing a replaced card as one line, the user asked that it "still show what the
+suggestion was (just like how it looks like when the user manually cancels the
+suggestion) along with the prepare it again button". This replaces the one-line look
+chosen above for both reasons. No mock: it is a fix on an existing screen.
+Assistant-selected details:
+
+- **The card as cancelled with its button,** icon, title, Cancelled chip, summary and
+  rows, without Approve, Cancel, Edit note or actions, so only the newer card can be
+  approved.
+- **The reason and Prepare it again stay in the card's footer,** as in the one-line card,
+  instead of below the card like an expired one: the button stays inside the card it
+  brings back, and the reason replaces the "Cancelled · nothing changed." note.
+- No API or contract change: `cancelled_by` already tells the panel why.
+
 Original issue IDs and REV numbering are unchanged. Executed evidence belongs in delivery.
 
 ## Context catalog: current skill names and plan files — 2026-11-16

@@ -338,12 +338,13 @@ only `new`, the current value, shown as "<value> · unchanged". Kinds and their 
   carries the new proposal names the replaced ones in `cancelled_proposal_ids`; a retried
   Prepare again replays its answer and cancels nothing more. Undo cancels nothing: its
   proposal starts `approving`.
-- **The cancelled card (REV-81).** The panel shrinks a card with `cancelled_by` to one
-  line: its icon, title, the Cancelled chip, a note and Prepare it again, so a change lost
-  to a failed turn, or replaced, can be brought back. The note is "Cancelled because you
-  wrote again · nothing changed." for `message` and "Replaced by a newer change · nothing
-  changed." for `newer_change`. A card cancelled with its Cancel button keeps its full
-  look. The panel keeps the IDs it was told are cancelled, so an answer or event arriving
+- **The cancelled card (REV-81).** A card with `cancelled_by` keeps its preview, like a
+  card cancelled with its Cancel button: its icon, title, the Cancelled chip, summary and
+  rows. It has no Approve, Cancel, Edit note or actions; its footer has a note and Prepare
+  it again, so a change lost to a failed turn, or replaced, can be brought back. The note
+  is "Cancelled because you wrote again · nothing changed." for `message` and "Replaced by
+  a newer change · nothing changed." for `newer_change`. A card cancelled with its Cancel
+  button has "Cancelled · nothing changed." below it and no Prepare it again. The panel keeps the IDs it was told are cancelled, so an answer or event arriving
   later never shows such a card as waiting again. The model sees these proposals as
   "cancelled when the user wrote again" or "replaced by a newer change"; when the user
   asks for a change cancelled by their message as it was ("yes, do it"), it prepares it
