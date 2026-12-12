@@ -825,8 +825,8 @@ the waiting change and one waiting card per chat (REV-81).
     as `message`; and that Prepare again on a message-cancelled card, also after a turn
     that failed with the model down, gives a new pending card that approves.
 26. **The cancelled card in the panel (REV-81).** Verify that as soon as the message is
-    stored the old card shows one line, with its title, the Cancelled chip, "Cancelled
-    because you wrote again · nothing changed." and Prepare it again, without rows,
+    stored the old card keeps its title, summary and rows, with the Cancelled chip,
+    "Cancelled because you wrote again · nothing changed." and Prepare it again, without
     Approve, Cancel or actions; that a card's reply action does the same; that reopening
     the chat shows the same; and, with the configured model, that asking for a correlation
     rule and then "make it 20 minutes" leaves one card to approve, and that "yes" after a
@@ -840,7 +840,7 @@ the waiting change and one waiting card per chat (REV-81).
     cancels nothing more; that a turn's card stored while a Prepare again card waits
     replaces it, its `proposal` event names it and a retried message replays the same
     events; that `approving`, expired and other chats' cards are left as they are and
-    Undo cancels nothing; and, in the panel, that the replaced card shows one line with
+    Undo cancels nothing; and, in the panel, that the replaced card keeps its rows with
     "Replaced by a newer change · nothing changed." and Prepare it again, that only the
     newest card has Approve whichever of the answer and the event arrives first, that
     reopening the chat shows the same, and, with the configured model, that Prepare it
