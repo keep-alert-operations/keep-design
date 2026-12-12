@@ -67,6 +67,13 @@ can do it.
   tab and follows the current screen. Switching tenant closes the open chat and shows
   that tenant's chats. Losing access to a tenant hides its chats (tenant access 9).
   Nothing is kept in local storage; an unsent message is tab memory only.
+- **Message history (2026-12-12):** in the composer, Up recalls the messages the user
+  sent in the open chat, newest first, and Down walks back to the draft being typed. A
+  key recalls when the caret is at the start (Up) or the end (Down), the box being
+  empty included, or when the box shows a recalled message unedited; otherwise it moves
+  the caret. Arrows with Shift, Alt, Ctrl or Cmd keep their usual meaning. A recalled
+  message is a draft: Enter sends it, edited or not, as a new message. A new chat has
+  no history.
 - **Screen context:** each message carries what the user is looking at (section 5,
   `context`). keep-api reads the named objects with the user's access before it tells
   the model about them; objects the user can't read are dropped silently. The panel
