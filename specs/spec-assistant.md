@@ -558,10 +558,12 @@ so there is room for what the user says.
   the review service found it (section 14). Told beats learned: the service never changes
   a told item, and a told item replaces a learned one with the same key.
 - **How it is used.** keep-api matches the known words in the message itself, as whole
-  words and behind Hebrew prefixes, and gives the model their meanings. The usual choices are used when the message
-  leaves something out: the model reads one with the `use_habit` tool. Both show the step
-  "Used what I know" above the answer, with what was used. Answer style always applies and
-  shows no step, because it would stand above every answer (user decision).
+  words and behind Hebrew prefixes, but not inside a longer name ("prod" in "prod-us" or
+  "api.prod.internal"), and gives the model their meanings. The usual choices are used
+  when the message leaves something out: the model reads one with the `use_habit` tool.
+  Both show the step "Used what I know" above the answer, with what was used. Answer style
+  always applies and shows no step, because it would stand above every answer (user
+  decision).
 - **On explicit request only.** `remember` (which also changes) and `forget` are offered
   in every turn, viewers included. They work only when both checks pass: the call quotes
   words of the current message that make the request, and a second, small model call that
@@ -597,8 +599,9 @@ It signs in to PostgreSQL through the role `keep_assistant_review`, which reads 
 of every tenant and can't change or delete them. The Product API's role never gets access
 to another tenant's chats.
 
-- **When a chat is reviewed.** 15 minutes after its last activity, never while a turn
-  runs or a card waits for approval, and only within 30 days of the last activity. A chat
+- **When a chat is reviewed.** 15 minutes after its last activity, deciding a card
+  included, never while a turn or an approval runs or a card waits, and only within 30
+  days of the last message. A chat
   is reviewed once; when the user continues it, only the new messages are reviewed.
 - **What is never reviewed (user decision).** Messages sent before the service first
   started with a usable model endpoint. They were written when the panel said that only
@@ -623,7 +626,8 @@ to another tenant's chats.
   take 120 seconds. Everything a review found is stored with the review mark in one
   transaction, which first checks that this copy still holds the lease and that the user
   hasn't cleared their memory meanwhile (if so, only the habits are dropped). Two copies
-  during a rollout therefore store nothing twice.
+  during a rollout therefore store nothing twice for a chat. When they review two chats at
+  the same moment, each may list the same new problem; one of the two can be dismissed.
 - **Failures.** While the endpoint is unreachable, chats wait and the service tries again
   after a minute. A chat that keeps failing while others succeed, or whose answers are
   malformed, is given up after 3 tries and doesn't hold back the next one.
@@ -657,14 +661,19 @@ change it, tenant admins included.
   any of the chat's messages (one with a hyphen, dot, underscore, digit or inner capitals)
   or a capitalised word inside a sentence; a capitalised word inside a sentence of the
   entry itself that isn't an ordinary one, because the chat may spell the name in Hebrew;
-  an address, an ID or a long run of digits; or six words in a row from a user's message. Plain numbers, times, dates and
-  durations, Keep's and product words and ordinary hyphenated words are allowed. Examples
-  use the made-up names Alex and Sam. The model gets one chance to rewrite a refused
-  entry; after that it is dropped and counted. **The check has a limit:** a plain
-  dictionary word that stands as a name only in what the user or an answer wrote
-  ("billing"), a name that the chat spells in another script and the entry puts first in a
-  sentence, or a secret made of plain words, can't be recognised. The prompt forbids both, and the runbook tells the
-  admin to read the page before photographing it.
+  an address, a file path, an ID, a phone number or a long run of digits; or six words in a row from a user's message.
+  Names made of ordinary words count too: one joined to a word like server, service or
+  API ("web-server", "Order Service"), one with a number ("node-7"), the title of an alert
+  or incident, and the value that a filter compares an application, component, object,
+  node, site or operator with. Plain numbers, times, dates and durations, Keep's and
+  product words and ordinary hyphenated words ("read-only", "server-side") are allowed.
+  Examples use the made-up names Alex and Sam. The model gets one chance to rewrite a
+  refused entry; after that it is dropped and counted. **The check has a limit:** a single
+  ordinary word that stands as a name only in what the user or an answer wrote
+  ("billing"), one word of a longer name ("kraken" of "kraken-api"), a name that the chat
+  spells in another script and the entry writes in small letters or puts first in a
+  sentence, or a secret made of plain words, can't be recognised. The prompt forbids them,
+  and the runbook tells the admin to read the page before photographing it.
 - **Picture view** shows the entries of the current filter on plain pages in large text,
   without scrolling, always in the light colours. Its header names the Keep API build
   (`KEEP_SERVICE_VERSION`, left out when it isn't set) and the model.
