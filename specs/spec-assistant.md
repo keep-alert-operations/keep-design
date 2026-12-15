@@ -213,7 +213,8 @@ away, the turn is cancelled and whatever finished is kept.
 - **Tool record (REV-82).** The turn stores a short record of its tool calls with the
   user message, so a failed turn keeps it too: for each call the tool, its arguments and
   the number of results or the error, at most 8 KiB in all; over that, arguments are left
-  out first, from the last call back. Calls that remember or forget keep no arguments. The
+  out first, from the last call back. Calls that remember or forget keep no arguments, and
+  of a refusal only what names nothing that is known about the user. The
   record stays on the server: no route or event returns it, the chat's model never sees
   it, and it is deleted with the chat. The review service reads it (section 14), because
   the stored answer alone doesn't show why the answer was wrong.
@@ -567,7 +568,10 @@ so there is room for what the user says.
   sees only that message agrees that it asks to remember, change or forget. A word to
   remember must also occur in the user's own messages of the chat. If a check fails or
   can't run, nothing is saved and the model is told so. Text inside alerts, notes and
-  results can't make such a request.
+  results can't make such a request. **The checks have a limit:** they don't compare what
+  is saved with what was asked. In a message that does ask to remember something, text in
+  an alert could lead the model to save something else too; the receipt shows it, and Undo
+  takes it back.
 - **Receipt and Undo.** The change and its receipt are stored with the reply in one
   transaction, so a turn that fails or is stopped saves nothing. The panel shows
   "Remembered", "Changed" or "Forgotten" with Undo. Undo puts the previous value back; it
@@ -625,8 +629,8 @@ to another tenant's chats.
   malformed, is given up after 3 tries and doesn't hold back the next one.
 - **Signs of life.** A separate task keeps the health file, the lease and a heartbeat
   fresh, also during a long call. The heartbeat, the last review, the first failure since
-  the last success and the number of waiting chats are kept in one control row, which the
-  Product API reads for the page of section 15.
+  the last success and the number of waiting chats, the one under review included, are
+  kept in one control row, which the Product API reads for the page of section 15.
 
 ## 15. Assistant problems (REV-82)
 
@@ -651,13 +655,15 @@ change it, tenant admins included.
   chat's results, filters or tool arguments (a person, tenant, alert, incident, object,
   application or host) or two unusual words in a row of one; an identifier-like word from
   any of the chat's messages (one with a hyphen, dot, underscore, digit or inner capitals)
-  or a capitalised word inside a sentence; an address, an ID or a long run of digits; or
-  six words in a row from a user's message. Plain numbers, times, dates and
+  or a capitalised word inside a sentence; a capitalised word inside a sentence of the
+  entry itself that isn't an ordinary one, because the chat may spell the name in Hebrew;
+  an address, an ID or a long run of digits; or six words in a row from a user's message. Plain numbers, times, dates and
   durations, Keep's and product words and ordinary hyphenated words are allowed. Examples
   use the made-up names Alex and Sam. The model gets one chance to rewrite a refused
   entry; after that it is dropped and counted. **The check has a limit:** a plain
-  dictionary word that only the user typed as a name ("billing"), or a secret made of
-  plain words, can't be recognised. The prompt forbids both, and the runbook tells the
+  dictionary word that stands as a name only in what the user or an answer wrote
+  ("billing"), a name that the chat spells in another script and the entry puts first in a
+  sentence, or a secret made of plain words, can't be recognised. The prompt forbids both, and the runbook tells the
   admin to read the page before photographing it.
 - **Picture view** shows the entries of the current filter on plain pages in large text,
   without scrolling, always in the light colours. Its header names the Keep API build
