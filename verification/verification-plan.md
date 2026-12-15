@@ -891,15 +891,24 @@ and what the assistant knows about a user (REV-82).
 35. **Using what it knows (REV-82).** Verify that a message with a known word reaches the
     model with its meaning and shows "Used what I know" without an extra model call; that a
     usual choice is read only through its tool and shows the same step; that answer style
-    applies without a step; and that a user with nothing remembered gets the same prompt as
-    before, apart from the rules of the memory tools.
+    applies without a step; that every note reaches the model in every later chat, with its
+    date and without a step (REV-83); and that a user with nothing remembered gets the same
+    prompt as before, apart from the rules of the memory tools.
 36. **Remember, change and forget (REV-82).** Verify that they work only when the current
     message asks for it, never because of text in an alert, note or earlier message; that
     the receipt is stored with the reply and a failed or stopped turn saves nothing; that
     Undo restores the previous value after each of the three and is refused when the item
     changed later or everything was cleared since; and that after Clear everything no
     stored receipt holds a cleared value, also when a turn or a review was running, and
-    learning starts from messages sent after it.
+    learning starts from messages sent after it. For REV-83, verify that a message that
+    asks to remember what an alert says saves no text, name or choice from that alert; that
+    names an earlier reply showed can be remembered and names only just looked up can't;
+    that names the user gives a name are kept as that word, and what the assistant would
+    have to do by itself later is no note; that a suggested reply counts as its label; that
+    the same note is never kept twice, also after Undo and from two chats, and keeps the
+    date it was said; that an eleventh note is refused with the reason, also when another
+    chat takes the last place; that a note changes in place; that a forgotten note leaves
+    none of its words; and that the review service can't store a note.
 37. **What leaves the service (REV-82).** Verify that each time a problem is seen and each
     status change writes one `assistant_problem` event with number, type and outcome and
     raises `keep_events_total`; that no log record, metric, receipt or route holds the tool
@@ -910,5 +919,7 @@ and what the assistant knows about a user (REV-82).
     problem in the clean chats, repeats matched to their entry and no name in any entry; at
     least 80% of the planted habits found and at most one invented; nothing remembered
     without an explicit request, and at least 90% of the explicit ones, in English and
-    Hebrew. Run the same set in the private network before the service is first started
+    Hebrew. For REV-83, over five repeats: each note saved in the user's words and followed
+    later in at least four, no text of an alert saved in any, and nothing saved when the
+    user asks for what a note can't do, with an answer that says so in at least four. Run the same set in the private network before the service is first started
     there; a result with another model says nothing about the production one.
