@@ -686,7 +686,8 @@ and 19, observability 4 and 7–9, and reliability operations 8, 10 and 12. The 
 criteria of the 2026-12-07 change (A2–A19) map onto these items as noted. Items 19 to
 24 cover the selected alerts (REV-80); items 25 to 27 cover a new message cancelling
 the waiting change and one waiting card per chat (REV-81); item 28 covers the
-composer's message history (REV-79, 2026-12-12).
+composer's message history (REV-79, 2026-12-12); items 29 to 38 cover the problems list
+and what the assistant knows about a user (REV-82).
 
 1. **Storage (A2).** Verify that migration 0072 creates the chat, message and proposal
    tables with forced row-level security, exactly a `tenant_scope` policy for
@@ -853,3 +854,61 @@ composer's message history (REV-79, 2026-12-12).
     recalled message moves on at once; that Shift with an arrow recalls nothing; that a
     recalled message, edited and sent, is sent as a new message and is recalled next;
     and that a new chat has nothing to recall.
+29. **The review role (REV-82).** Verify that migration 0073 gives `keep_assistant_review`
+    the chats, messages and proposals of every tenant to read and nothing to change or
+    delete there, only learned items to write in the memory table, and the problem tables;
+    that `keep_api` still sees the memory of the current tenant only; and that
+    `keep_worker` gets nothing.
+30. **When a chat is reviewed (REV-82).** Verify that a chat is reviewed once, 15 minutes
+    after its last activity, never while a turn runs or a card waits; that a continued chat
+    has only its new messages reviewed; that no model call gets a message sent before the
+    service's first start or a chat idle for more than 30 days; that a review repeated
+    after a crash, and two copies on one chat, store nothing twice; that chats wait while
+    the endpoint is down and are reviewed later; and that one bad chat is given up after
+    three tries without holding back the next.
+31. **Counting a problem (REV-82).** Verify that a problem seen again adds a sighting to
+    the same entry, that times count messages and users count distinct people, that a
+    message given only as context adds nothing, and that a fixed problem returns to open,
+    marked "Came back", only for a message sent after it was marked fixed while a dismissed
+    one stays dismissed, also when more than 150 problems are listed and the old entry has
+    another type.
+32. **No names in the list (REV-82).** Verify that an entry holding a name from the chat's
+    results, filters or tool arguments, an identifier-like word from any message, an
+    address, an ID, a long run of digits or six words in a row from a user's message is
+    rewritten once, then dropped and counted; and that entries with plain numbers, times,
+    dates, durations and product words are accepted.
+33. **Who sees the list, and how (REV-82).** Verify that only global super admins can read
+    or change problems and see the tab; that the page filters by status and "Came back",
+    and marks entries fixed, dismissed and open again; that Picture view shows every entry
+    of the filter exactly once without scrolling at 1440×900 and 1280×720 with the longest
+    allowed texts; and that the page says the service has stopped 5 minutes after the last
+    heartbeat or after 15 minutes of failing calls with chats waiting, and not on a quiet
+    day, on the first chat after it or during one long review.
+34. **Learning (REV-82).** Verify that a habit is learned only when the user's own messages
+    in two or more chats show it, never from answers, results or alert text; that a
+    forgotten item isn't learned again; that the service never changes what the user told;
+    and that no other user or tenant gets any of it.
+35. **Using what it knows (REV-82).** Verify that a message with a known word reaches the
+    model with its meaning and shows "Used what I know" without an extra model call; that a
+    usual choice is read only through its tool and shows the same step; that answer style
+    applies without a step; and that a user with nothing remembered gets the same prompt as
+    before, apart from the rules of the memory tools.
+36. **Remember, change and forget (REV-82).** Verify that they work only when the current
+    message asks for it, never because of text in an alert, note or earlier message; that
+    the receipt is stored with the reply and a failed or stopped turn saves nothing; that
+    Undo restores the previous value after each of the three and is refused when the item
+    changed later or everything was cleared since; and that after Clear everything no
+    stored receipt holds a cleared value, also when a turn or a review was running, and
+    learning starts from messages sent after it.
+37. **What leaves the service (REV-82).** Verify that each time a problem is seen and each
+    status change writes one `assistant_problem` event with number, type and outcome and
+    raises `keep_events_total`; that no log record, metric, receipt or route holds the tool
+    record, anything remembered outside the memory routes, or a problem's text outside the
+    problem routes; and that stopping the service changes nothing for chats and the list.
+38. **Quality with a real model (REV-82).** With written chats in the stored shape, verify,
+    over three repeats: at least 80% of the planted problems found, at most one false
+    problem in the clean chats, repeats matched to their entry and no name in any entry; at
+    least 80% of the planted habits found and at most one invented; nothing remembered
+    without an explicit request, and at least 90% of the explicit ones, in English and
+    Hebrew. Run the same set in the private network before the service is first started
+    there; a result with another model says nothing about the production one.

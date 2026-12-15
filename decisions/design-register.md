@@ -2994,6 +2994,80 @@ Assistant-selected details:
 
 Original issue IDs and REV numbering are unchanged. Executed evidence belongs in delivery.
 
+## REV-82 — The assistant lists its problems and learns each user (2026-12-15)
+
+User decisions. The user asked how the assistant could improve itself and settled on two
+automatic paths (2026-12-15): a list of "things to fix, not the fix itself but only what
+was wrong and what we need to fix", and adaptation to each user, "automatic and without
+the user presses a remember button". Both are fed by one always-running service that goes
+over the users' chats. They approved the
+[assistant learning mock](https://claude.ai/artifact/TigHqCzHM1fdDozGGX75nr) (version
+1797345048-dfa7, "Approve the mock") and then the plan ("Approve the plan"). The contract
+is in [Keep assistant](../specs/spec-assistant.md) sections 13 to 15, and the service is
+in [worker scope 7](../specs/spec-worker-scope.md#7-assistant-review-service). Settled by
+the user:
+
+- **Where the code lives:** in `keep-api`, running as its own deployment, not in a new
+  repository.
+- **Who sees the problems:** global super admins only. They can filter the ones that came
+  back, and photograph the list for a coding agent outside the private network, so entries
+  hold no names.
+- **Remember, change and forget** work only on the user's explicit request.
+- **BI** uses exported metrics and log events; Keep shows no charts.
+- **Answer style shows no "Used what I know" line** (the mock's note said the line always
+  appears), because it would stand above every answer.
+- **Only messages sent after the service first starts are reviewed.** Older ones were
+  written when the panel said that only the user can see their chats.
+- **Quality is measured with a real model on made-up chats.** The production model can't
+  be reached from the development network, so the same set ships as a script to run in the
+  private network.
+
+This reverses two earlier statements for this feature only: that only the user's own
+requests read their chats (REV-79), and that no deployed application component is added
+(REV-34 to REV-36, observability 1).
+
+Assistant-selected details (2026-12-15):
+
+- **A second command in the Product API image,** `python -m keep.assistant.review`, with
+  its own NOLOGIN role `keep_assistant_review`. The API's role keeps seeing one tenant at
+  a time. The review role reads chats, writes learned items, problems and review marks,
+  and nothing else; row policies keep it from changing a told or forgotten item. It needs
+  no wrapping key, Kafka, Elasticsearch or Redis.
+- **Migration 0073** adds seven tables and changes no existing row: `assistant_memory`,
+  `assistant_memory_resets`, `assistant_chat_reviews`, `assistant_review_control`,
+  `assistant_problems`, `assistant_problem_sightings` and `assistant_problem_changes`.
+- **Two calls per chat** instead of one, because the habits call must not see answers,
+  results or alert text.
+- **The turn stores its tool calls,** at most 8 KiB, on the server. Stored chats kept only
+  the steps and the answer, so the service couldn't see why an answer was wrong.
+- **A code check for names,** next to the prompt, because the problem texts leave the
+  private network in photos. It can't recognise a plain word used as a name; the runbook
+  says to read the page first.
+- **A second model call confirms a memory request.** The quote check alone would accept
+  "prod means payments-eu, show alerts" as a request to remember.
+- **Times come from sightings,** one per user message, so a retried review, a context
+  message or a second copy of the service counts nothing twice.
+- **A try is counted only when it says something about the chat:** a malformed answer, or
+  a failure while other chats succeed. An outage of the endpoint uses up no tries.
+- **The first start counts from the first start with a usable endpoint,** so a service
+  deployed while the assistant is off doesn't start the clock.
+- **Forgotten items keep their key,** so they aren't learned again; Clear everything
+  removes the keys too.
+- **At most 50 items,** 40 of them learned, and learned items fade after 60 days.
+- **Names in a long list are shortened** to the first four and the number left out, as in
+  the mock; the whole list is in the item's tooltip.
+- **`KEEP_SERVICE_VERSION`** existed for the logs but nothing set it; the API image build
+  now does, and Picture view shows it.
+
+Accepted risks: a background process reads every user's chats, with a role that can do
+little else; a poor open-source model writes poor entries, which can be dismissed, or the
+service stays stopped; two entries may describe one problem, or one entry two; a plain
+word used as a name can slip into a photo. Left out: proposed fixes, automatic prompt
+changes, charts in Keep, a file export, reviewing older chats, merging duplicates by hand
+and changes to chat retention. Rollback: stop the service, then deploy the earlier
+frontend and API; 0073 stays and its tables are unused. Original issue IDs and REV
+numbering are unchanged. Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording

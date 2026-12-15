@@ -19,8 +19,12 @@ single Fluent Bit deployment. Whoever operates Prometheus or the OpenTelemetry
 collector, and whoever operates the logs Elasticsearch, owns collection, storage,
 retention, access control and index settings. This design configures none of those.
 
-No new deployed application component is added (worker scope, REV-34 to REV-36).
-Fluent Bit is log transport, not an application worker.
+This contract adds no deployed application component (worker scope, REV-34 to REV-36).
+Fluent Bit is log transport, not an application worker. The assistant's review service
+was added later by REV-82 ([worker scope 7](spec-worker-scope.md#7-assistant-review-service));
+it logs as service `api` with the role `assistant-review`, as the directory refresh does
+with its own role, so it needs no index or Fluent Bit output of its own, and it serves its
+metrics on its own metrics port.
 
 ## 2. Log records
 
@@ -50,6 +54,7 @@ Bit. The stderr copy may be rendered as `event key=value` text for a local conso
 | `keep.outcome`, `keep.reason`, `keep.cause`, `keep.status_before`, `keep.status_after`, `keep.revision`, `keep.suppressed` | The domain outcome and its cause |
 | `keep.count`, `keep.member`, `keep.attempt`, `keep.repeats`, `keep.fields`, `keep.time_defaulted`, `keep.audit` | Batch size, index of the alert in its request, attempt number, number of like records not written since the last one, names of the fields a rejected alert got wrong, whether the creation time was defaulted, audit marker |
 | `keep.kind`, `keep.root`, `keep.units`, `keep.published`, `keep.failed_roots` | Directory refresh (REV-75): the kind of a failed root (`team` or `user`), a failed group's samAccountName (never a person's), the run's units, units published and failed roots |
+| `keep.problem_number`, `keep.problems`, `keep.refused`, `keep.learned` | Assistant review (REV-82): the number of a listed problem; the problems seen, entries refused by the name check and items learned in one review |
 
 Every field is declared once, with one type, in a field registry in `keep-domain`,
 and every event once in an event catalog there. A record may use only registered
@@ -142,6 +147,13 @@ titles, and the model endpoint's address and key. Its events `assistant_turn` an
 `assistant_approval` carry ids, counts, outcomes and durations only. See
 [REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
 
+**Later user decision — 2026-12-15 (REV-82):** also never logged: a problem's text,
+anything the assistant remembers about a user (the key of an item included) and the tool
+record of a turn. The events `assistant_review`, `assistant_problem` and
+`assistant_memory` carry ids, numbers, closed types, counts, outcomes and durations only.
+See
+[REV-82](../decisions/design-register.md#rev-82--the-assistant-lists-its-problems-and-learns-each-user-2026-12-15).
+
 Credentials, tokens, cookies, session identifiers, CSRF tokens, API keys, database
 and service addresses, query strings, CEL and search text, user names, display
 names, email addresses, request and response bodies other than the alert fields of
@@ -208,6 +220,12 @@ adds `keep_assistant_turns_total{outcome}`, `keep_assistant_model_seconds{provid
 `keep_assistant_tool_calls_total{tool}` and `keep_assistant_items_total{outcome}`.
 Provider, tool and outcome are closed sets defined in code. See
 [REV-79](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
+**Later user decision — 2026-12-15 (REV-82):** the assistant's review service serves
+`keep_assistant_problems{state,kind}`, `keep_assistant_chats_waiting`,
+`keep_assistant_oldest_wait_seconds` and `keep_assistant_entries_refused_total` on its own
+metrics port. `kind` is the problem's type, a closed set. The trend over time comes from
+`keep_events_total` of its events, with that type as `reason`.
 
 Metrics are Prometheus-format and served at `/metrics` on a dedicated metrics port
 in every process, for collection by Prometheus or an OpenTelemetry collector. The

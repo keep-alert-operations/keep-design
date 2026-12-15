@@ -240,6 +240,9 @@ directory saves under REV-73 (section 6). Explicit recovery/proof helpers remain
 This is not a claim of exactly six running processes or replicas.
 The directory role is deferred by REV-35; explicit one-off publication remains, and
 REV-75 runs it once a day as a CronJob that exits after each run.
+REV-82 adds one always-running background service, the assistant's review service
+(section 7). It is the only exception to this section: it does none of the deferred work
+above, and the table stays as it is.
 See [implementation evidence](https://github.com/keep-alert-operations/keep-delivery/blob/main/docs/worker-scope-implementation.md).
 
 ## 6. Live updates inside the Product API
@@ -289,3 +292,31 @@ lifespan sets a stop event that the ADAPI reader checks between calls, releases
 this process's leases and shuts the executor down with `wait=True` and
 `cancel_futures=True`; the next poll restarts the job elsewhere. Ingress roles
 start no saver.
+
+## 7. Assistant review service
+
+**User decision — 2026-12-15 (REV-82):** one always-running service goes over the users'
+assistant chats, to list the assistant's problems and to learn how each user works. Its
+code lives in `keep-api` and it runs as its own deployment. What it reads, finds and
+stores is in [Keep assistant 13 to 15](spec-assistant.md#14-review-service-rev-82).
+
+**Assistant-selected implementation:** the process is `python -m keep.assistant.review`
+in the Product API image, with `KEEP_ROLE=assistant-review`. It serves no HTTP route; its
+probes read the health file as the Kafka workers' do, and it exposes metrics on its own
+metrics port.
+
+- **Dependencies:** PostgreSQL and the assistant's model endpoint only. No Kafka,
+  Elasticsearch, Redis, ADAPI, wrapping key or operator credential is mounted into it.
+- **Database:** its own login, granted the NOLOGIN role `keep_assistant_review`, with a
+  pool of two connections: one for the review, one for the heartbeat. Count both in the
+  supplied allocation. Every unit takes the restore guard like any other runtime unit.
+- **Load:** one chat at a time, so one model call at a time next to the users' turns.
+- **Copies:** one replica. Leases keep a rollout's second copy from storing anything twice.
+- **Readiness:** ready while it can reach PostgreSQL. An unreachable model endpoint leaves
+  it ready, because chats simply wait, and so does an assistant that is off.
+- **Stopping it** stops all reviewing and nothing else: chats, the problems list and what
+  the assistant already knows keep working. On SIGTERM it stops claiming, gives its lease
+  back and exits; a review cut off is done again later.
+
+It also deletes learned items that were out of use for 60 days. That is the only timed
+cleanup in Keep, and it touches no alert, incident, configuration or chat.

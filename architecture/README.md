@@ -1,8 +1,9 @@
 # Current service flow
 
 The diagram below reflects Kafka-first admission, REV-34–36 worker scope, the
-REV-37 repository split and REV-73 password sign-in with the ADAPI directory. PostgreSQL remains transactional authority; Kafka offsets
-advance only after the required durable application proof.
+REV-37 repository split, REV-73 password sign-in with the ADAPI directory, and the
+assistant with its review service (REV-79, REV-82). PostgreSQL remains transactional
+authority; Kafka offsets advance only after the required durable application proof.
 
 ```mermaid
 flowchart LR
@@ -27,6 +28,9 @@ flowchart LR
     AD[Active Directory<br/>LDAP bind] -->|password check at sign-in| API
     ADAPI[ADAPI directory REST] -->|sign-in lookup, search, save on pick| API
     ADAPI -->|directory refresh command, daily CronJob or by hand| PG
+    API -->|assistant turns, when configured| MODEL[Model endpoint]
+    REVIEW[Assistant review service<br/>second command of the keep-api image] -->|reads finished chats, stores problems and habits| PG
+    REVIEW --> MODEL
     MIG[keep-migrations] -->|explicit ordered migration job| PG
 ```
 

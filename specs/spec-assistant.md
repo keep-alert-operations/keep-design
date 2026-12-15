@@ -25,10 +25,23 @@ from Prepare again for example, replaces the one that waited. Sections 5 and 6 c
 rules; assistant-selected details are in the
 [design register](../decisions/design-register.md#rev-81--a-new-message-cancels-the-waiting-change-2026-12-11).
 
+**Later user decision — 2026-12-15 (REV-82).** An always-running review service reads
+finished chats and feeds two things: a list of what the assistant got wrong, for global
+super admins (section 15), and what the assistant knows about each user (section 13),
+which it learns without a remember button. The list says what was wrong and what needs
+fixing, never the fix. The user approved the
+[assistant learning mock](https://claude.ai/artifact/TigHqCzHM1fdDozGGX75nr) (version
+1797345048-dfa7), and the built UI follows it. Sections 13 to 15 carry the rules;
+assistant-selected details are in the
+[design register](../decisions/design-register.md#rev-82--the-assistant-lists-its-problems-and-learns-each-user-2026-12-15).
+
 ## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
-questions and prepares changes; it never changes anything by itself.
+questions and prepares changes; it never changes anything in Keep by itself. The one
+thing it stores without an approval card is what the user explicitly asks it to remember,
+change or forget about them (REV-82, section 13), which only affects its own answers to
+that user.
 
 - **Who can use it:** every user who can open the tenant (view, edit or admin; every
   eligible user in Global). Questions need only view access.
@@ -190,7 +203,21 @@ away, the turn is cancelled and whatever finished is kept.
 - The reply is the last text the model writes in the turn. A model may write its
   answer next to a tool call and then end the turn with an empty reply; the answer is
   that text. A turn in which the model writes no text at all is a malformed answer
-  (section 10).
+  (section 10), unless the turn remembered, changed or forgot something: then the
+  receipt is the answer (REV-82).
+- **What the model hears about the user (REV-82).** Nothing for a user with nothing
+  remembered. Otherwise the system prompt carries, marked as data: the meaning of each
+  known word that occurs in the message, the user's answer style, and only the names of
+  the usual choices it can read with `use_habit` (section 13). A request to remember,
+  change or forget adds at most one small model call to the turn, inside its budget.
+- **Tool record (REV-82).** The turn stores a short record of its tool calls with the
+  user message, so a failed turn keeps it too: for each call the tool, its arguments and
+  the number of results or the error, at most 8 KiB in all; over that, arguments are left
+  out first, from the last call back. Calls that remember or forget keep no arguments, and
+  of a refusal only what names nothing that is known about the user. The
+  record stays on the server: no route or event returns it, the chat's model never sees
+  it, and it is deleted with the chat. The review service reads it (section 14), because
+  the stored answer alone doesn't show why the answer was wrong.
 
 ## 5. HTTP contract (U5; REV-79)
 
@@ -213,6 +240,10 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `POST /proposals/{id}/cancel` | `{command_id}` | `Proposal` (`cancelled`). |
 | `POST /proposals/{id}/prepare-again` | `{command_id}` | `{message, proposal, cancelled_proposal_ids?}`: a new assistant message holding a new pending proposal built from the same operations against current state. `cancelled_proposal_ids` (REV-81) names the waiting proposals it replaced (section 6), left out when there are none. |
 | `POST /proposals/{id}/undo` | `{command_id}` | `{message, proposal}`: the inverse proposal (section 7), already `approving`. The panel runs it at once with `approve`. |
+| `GET /memory` (REV-82) | — | `{items: MemoryItem[]}`: what the assistant knows about the caller in this tenant, in the order of section 13's areas, learned items out of use left out. |
+| `POST /memory/{item_id}/forget` (REV-82) | `{command_id}` | `{id, state: "forgotten"}`; 404 when the caller has no such item. |
+| `POST /memory/clear` (REV-82) | `{command_id}` | `{state: "cleared"}`. |
+| `POST /memory/undo` (REV-82) | `{command_id, message_id, change_id}` | `{message_id, change_id, state: "undone"}`; 409 `memory_changed` when the item changed later or everything was cleared since. |
 
 `context` is `{section, alert_id?, incident_id?, preset_id?, dashboard_id?, rule_id?,
 window_id?, feed?: {cel, q, include_suppressed}, selected_alert_ids?}`. `section` is one
@@ -233,7 +264,7 @@ line `: ping` is sent every 15 seconds.
 | Event | Data |
 |---|---|
 | `turn` | `{user_message: Message, cancelled_proposal_ids?: [id]}`, first, after the message is stored. `cancelled_proposal_ids` (REV-81) names the waiting proposals this message cancelled (section 6) and is left out when there are none; IDs only, so the event stays small whatever the cards' size. When even the IDs would take the event over 60 KiB, it carries `cancelled_proposals_truncated: true` instead and the client reads the chat after the turn. |
-| `step` | `{id, state: "running" \| "done" \| "failed", label, detail?, detail_kind?: "cel" \| "text"}` |
+| `step` | `{id, state: "running" \| "done" \| "failed", label, detail?, detail_kind?: "cel" \| "text" \| "memory"}`. `memory` (REV-82) marks the "Used what I know" step; the panel shows its detail as a link to what the assistant knows. |
 | `message` | `{message: Message}`, the stored assistant message |
 | `proposal` | `{proposal: Proposal, cancelled_proposal_ids?: [id]}`; when the event would exceed 60 KiB it is `{proposal_id, truncated: true, cancelled_proposal_ids?}` and the client reads the chat (`GET /chats/{chat_id}`). `cancelled_proposal_ids` (REV-81) names the waiting proposals this card replaced (section 6), left out when there are none; a replayed turn carries them too. |
 | `error` | `{code, message}`; codes `assistant_model_unavailable`, `assistant_timeout`, `assistant_tool_limit`, `assistant_failed` |
@@ -260,6 +291,12 @@ taken from model text, except paragraph text):
 | `cel` | `cel`, `context` (`feed`, `rule` or `correlation`: the CEL profile it was validated against), `valid`, `matches?` |
 | `timeline` | `items: [{at, text}]` |
 | `actions` | `items: [{kind: "show_in_feed", label, cel, include_suppressed?} \| {kind: "open", label, ref} \| {kind: "reply", label, text}]` |
+| `memory` (REV-82) | `id` (the change), `action` (`remembered`, `changed`, `forgotten` or `not_saved`), `state?` (`saved`, `undone` or `cleared`), `name?`, `text?`: the receipt of one memory change; `text` follows `name`. `cleared` receipts carry neither. `not_saved` has no `state` and says in `text` why nothing was saved. |
+
+**MemoryItem (REV-82):** `{id, area: "words" | "usual" | "style", name, text, full?,
+source: "told" | "learned", chats, last_used_at, updated_at}`. `name` is shown bold and
+`text` follows it; `full` carries the whole text when `text` shortens a long list.
+`chats` is the number of chats a learned item was seen in.
 
 `ref.type` is `alert`, `incident`, `preset`, `dashboard`, `rule` or `maintenance`.
 "Show in Feed" applies the CEL to the Feed as a temporary view; it saves nothing and
@@ -423,13 +460,20 @@ activity. Every history timeline shows "via assistant" beside the actor.
 
 - Chats belong to one user in one tenant. Nobody else, including administrators, can
   list or read them through Keep.
+- **Keep reviews chats automatically (REV-82, section 14)**, to list what the assistant
+  should do better and to learn how each user works. The panel says so under the user's
+  chats: "No other user can open your chats. Keep reviews them automatically, to list what
+  the assistant should do better and to learn how you work. A chat is hidden 30 days after
+  its last activity." What leaves a chat is bounded by sections 13 and 15.
 - A chat older than 30 days (by its last activity) is hidden: it is not listed, not
   readable and not given to the model, even when it has not been deleted yet (SC 19).
 - **Keep never deletes chats.** The operating team applies retention by deleting chats
   whose last activity is more than 30 days old, as a login granted the NOLOGIN role
   `keep_assistant_retention`, with the statement in the OpenShift runbook. Deleting a
   chat deletes its messages and proposals; it never touches the history its approved
-  changes wrote.
+  changes wrote. It also deletes the chat's review mark (REV-82). Problems, their
+  sightings and what the assistant knows about a user are not part of a chat and stay
+  (sections 13 and 15).
 - SC 19's retention matrix carries the assistant-chat row (REV-79 banner there).
 
 ## 10. Limits and failures (N3; REV-79)
@@ -447,7 +491,8 @@ activity. Every history timeline shows "via assistant" beside the actor.
 
 ## 11. Configuration (N2; REV-79)
 
-The Product API alone reads these settings, supplied through its `CONFIG_SECRET`:
+The Product API and the review service (REV-82, section 14) read these settings, supplied
+through their `CONFIG_SECRET`; no other workload gets them:
 
 | Setting | Meaning |
 |---|---|
@@ -461,22 +506,198 @@ Without provider, address and model, or with an unusable value, the assistant is
 start-up logs one warning naming the setting, never its value, and never fails. SDK
 retries are off, redirects are not followed, and HTTP client logs stay quiet. The
 endpoint is inside the closed network; Keep sends it only what the user could read
-through Keep in the current tenant.
+through Keep in the current tenant. The review service also sends it the texts of the
+problems already listed, which hold no names (section 15). Give both workloads the same
+settings. With the assistant off the review service stays up, healthy and idle.
 
 ## 12. Observability (N3; REV-79)
 
 - **Logs:** events `assistant_turn` (chat and turn ids, outcome, step count, tool
   count, durations) and `assistant_approval` (proposal id, item counts by outcome).
   Never logged: message text, model text, tool arguments and results, CEL, names, the
-  endpoint address and key (observability 4).
+  endpoint address and key (observability 4). REV-82 adds `assistant_review` (one chat
+  reviewed, failed or given up, with counts and duration), `assistant_problem` (each time
+  a problem is seen and each status change: number, type and outcome) and
+  `assistant_memory` (each change of what is known about a user: outcome and area). They
+  never hold a problem's text or anything remembered.
 - **Metrics:** `keep_assistant_turns_total{outcome}`,
   `keep_assistant_model_seconds{provider}`, `keep_assistant_tool_calls_total{tool}`
-  (closed tool set) and `keep_assistant_items_total{outcome}`.
+  (closed tool set) and `keep_assistant_items_total{outcome}`. REV-82 adds, from the
+  review service, `keep_assistant_problems{state,kind}`, `keep_assistant_chats_waiting`,
+  `keep_assistant_oldest_wait_seconds` and `keep_assistant_entries_refused_total`
+  (entries dropped by the name check). Its events raise `keep_events_total` like every
+  event, with the problem type or the memory area as `reason`; that is the trend over time
+  for BI, next to the tables of section 15.
 - **Service level:** assistant routes have the class `assistant` and are left out of
   the read and command objectives (observability 8).
 - **RUM:** the UI section `assistant` (observability 9).
 
-## 13. Acceptance
+## 13. What the assistant knows about a user (REV-82)
+
+Each user has their own memory in each tenant. Nobody else can read it, and it never
+changes permissions, what needs approval or what a tool may do. It reaches the model only
+as data.
+
+| Area | Key | Value |
+|---|---|---|
+| `words`: what your words mean | the word or phrase, compared without case and extra spaces, at most 60 characters | a meaning of at most 300 characters, or at most 30 names of at most 100 characters and what they are (objects, applications, components, nodes, sites, people or names) |
+| `usual`: what you usually look at | `period` | the last 1 to 720 hours |
+| | `severities` | severity names |
+| | `status` | firing, acknowledged or resolved |
+| | `objects` | at most 30 names and what they are, as for words |
+| | `order` | newest, oldest or most severe first |
+| `style`: how you like answers | `length` | short, medium or long |
+| | `detail` | at most 120 characters, such as "numbers first" |
+| | `language` | a language name |
+
+The list is closed: asked to remember anything else, the assistant says what it can
+remember. A user has at most 50 items per tenant; the review service stops adding at 40,
+so there is room for what the user says.
+
+- **Told and learned.** An item is *told* when the user asked for it and *learned* when
+  the review service found it (section 14). Told beats learned: the service never changes
+  a told item, and a told item replaces a learned one with the same key.
+- **How it is used.** keep-api matches the known words in the message itself, as whole
+  words and behind Hebrew prefixes, but not inside a longer name ("prod" in "prod-us" or
+  "api.prod.internal"), and gives the model their meanings. The usual choices are used
+  when the message leaves something out: the model reads one with the `use_habit` tool.
+  Both show the step "Used what I know" above the answer, with what was used. Answer style
+  always applies and shows no step, because it would stand above every answer (user
+  decision).
+- **On explicit request only.** `remember` (which also changes) and `forget` are offered
+  in every turn, viewers included. They work only when both checks pass: the call quotes
+  words of the current message that make the request, and a second, small model call that
+  sees only that message agrees that it asks to remember, change or forget. A word to
+  remember must also occur in the user's own messages of the chat. If a check fails or
+  can't run, nothing is saved and the model is told so. Text inside alerts, notes and
+  results can't make such a request. **The checks have a limit:** they don't compare what
+  is saved with what was asked. In a message that does ask to remember something, text in
+  an alert could lead the model to save something else too; the receipt shows it, and Undo
+  takes it back.
+- **Receipt and Undo.** The change and its receipt are stored with the reply in one
+  transaction, so a turn that fails or is stopped saves nothing. The panel shows
+  "Remembered", "Changed" or "Forgotten" with Undo. Undo puts the previous value back; it
+  is refused with 409 `memory_changed` when the item changed later or everything was
+  cleared since. The previous value is kept on the server with the message and goes away
+  with the chat. Command receipts hold only IDs and the outcome.
+- **Forget** keeps the area and the key and removes the value, so the service doesn't
+  learn the item again. Being told it again, or Undo, brings it back.
+- **Clear everything** removes every item and every forgotten key, blanks the receipts,
+  the previous values and what "Used what I know" showed in the user's chats of that
+  tenant, and records the time. From
+  then on only messages sent after it are learned from. A turn or a review that was
+  running checks that time before it saves; the turn then says in its receipt that nothing
+  was saved. The user's chats stay.
+- **Fading.** A learned item that was not used or seen for 60 days is no longer used or
+  shown, and the review service deletes it. Told items stay until the user changes them.
+
+## 14. Review service (REV-82)
+
+One background process, `python -m keep.assistant.review`, runs from the Product API image
+as its own deployment ([worker scope 7](spec-worker-scope.md#7-assistant-review-service)).
+It signs in to PostgreSQL through the role `keep_assistant_review`, which reads the chats
+of every tenant and can't change or delete them. The Product API's role never gets access
+to another tenant's chats.
+
+- **When a chat is reviewed.** 15 minutes after its last activity, deciding a card
+  included, never while a turn or an approval runs or a card waits, and only within 30
+  days of the last message. A chat
+  is reviewed once; when the user continues it, only the new messages are reviewed.
+- **What is never reviewed (user decision).** Messages sent before the service first
+  started with a usable model endpoint. They were written when the panel said that only
+  the user can see their chats. No model call of the service gets them, not even as
+  context.
+- **Two model calls per chat.** One lists problems, one looks for habits. Results come
+  back as arguments of a closed tool, so both SDKs work, and keep-api validates them.
+- **The problems call** gets the new messages and up to 10 earlier ones for context: the
+  user's text, the screen's name, the steps, the answer's text, result titles, changes
+  with their outcome, and the tool record (section 4). It also gets up to 150 listed
+  problems, open ones first. It reports at most 3 problems, each naming the new message
+  that shows it and either a listed number or a new entry. An unknown number, or a message
+  it was only given as context, is refused. When more problems are listed than it was
+  given, each new entry is first compared with the others, fixed and dismissed ones first,
+  whatever their type.
+- **The habits call** gets only the user's own messages: from their last 10 chats in that
+  tenant, within 30 days, sent after the service's first start and after the user's last
+  Clear everything. It never gets answers, results or alert text. An item counts only when
+  it cites messages of at least two chats, and for a word, messages that contain it.
+- **One copy at a time per chat.** The service claims a chat with a 10-minute lease and
+  renews it while the review runs. No transaction is open during a model call, which may
+  take 120 seconds. Everything a review found is stored with the review mark in one
+  transaction, which first checks that this copy still holds the lease and that the user
+  hasn't cleared their memory meanwhile (if so, only the habits are dropped). Two copies
+  during a rollout therefore store nothing twice for a chat. When they review two chats at
+  the same moment, each may list the same new problem; one of the two can be dismissed.
+- **Failures.** While the endpoint is unreachable, chats wait and the service tries again
+  after a minute. A chat that keeps failing while others succeed, or whose answers are
+  malformed, is given up after 3 tries and doesn't hold back the next one.
+- **Signs of life.** A separate task keeps the health file, the lease and a heartbeat
+  fresh, also during a long call. The heartbeat, the last review, the first failure since
+  the last success and the number of waiting chats, the one under review included, are
+  kept in one control row, which the Product API reads for the page of section 15.
+
+## 15. Assistant problems (REV-82)
+
+Global super admins see the list under Administration, Assistant. Nobody else can read or
+change it, tenant admins included.
+
+- **An entry** has a number, a type (misunderstood request, wrong answer, wrong change,
+  missing ability or needless question), what was wrong and what needs fixing (160
+  characters each) and an example (280); a longer text is cut after a whole sentence. It
+  never proposes the fix.
+- **Times and users.** Each user message in which the problem showed is one sighting.
+  "Times" counts sightings, "users" the distinct people behind them. A sighting holds the
+  message's ID, the person and the time, no text, and outlives the chat.
+- **Status.** An entry is open, fixed or dismissed. A fixed entry returns to open, marked
+  "Came back", when it shows in a message sent after it was marked fixed; a message sent
+  before that changes no status. A dismissed entry stays dismissed. "Mark fixed" means
+  that the fix runs in this installation; marked earlier, the entry comes back at once.
+  Reopening an entry by hand clears the "Came back" mark. Every status change is kept with
+  its time and the person, or the service.
+- **No names.** The list is photographed for a coding agent outside the private network,
+  so keep-api refuses an entry, whatever the prompt said, that contains a name from the
+  chat's results, filters or tool arguments (a person, tenant, alert, incident, object,
+  application or host) or two unusual words in a row of one; an identifier-like word from
+  any of the chat's messages (one with a hyphen, dot, underscore, digit or inner capitals)
+  or a capitalised word inside a sentence; a capitalised word inside a sentence of the
+  entry itself that isn't an ordinary one, because the chat may spell the name in Hebrew;
+  an address, a file path, an ID, a phone number or a long run of digits; or six words in a row from a user's message.
+  Names made of ordinary words count too: one joined to a word like server, service or
+  API ("web-server", "Order Service"), one with a number ("node-7"), the title of an alert
+  or incident, and the value that a filter compares an application, component, object,
+  node, site or operator with. Plain numbers, times, dates and durations, Keep's and
+  product words and ordinary hyphenated words ("read-only", "server-side") are allowed.
+  Examples use the made-up names Alex and Sam. The model gets one chance to rewrite a
+  refused entry; after that it is dropped and counted. **The check has a limit:** a single
+  ordinary word that stands as a name only in what the user or an answer wrote
+  ("billing"), one word of a longer name ("kraken" of "kraken-api"), a name that the chat
+  spells in another script and the entry writes in small letters or puts first in a
+  sentence, or a secret made of plain words, can't be recognised. The prompt forbids them,
+  and the runbook tells the admin to read the page before photographing it.
+- **Picture view** shows the entries of the current filter on plain pages in large text,
+  without scrolling, always in the light colours. Its header names the Keep API build
+  (`KEEP_SERVICE_VERSION`, left out when it isn't set) and the model.
+- **The service has stopped.** The page says that chats aren't being reviewed when the
+  heartbeat is older than 5 minutes, or when chats wait and every model call has failed
+  for 15 minutes, counted from the first failure since the last success. The list keeps
+  working.
+
+Routes, with the session, envelope and receipt rules of section 5 (scope
+`"{actor}:assistant-problem"`); anyone but a global super admin gets 403 `forbidden`:
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `GET /api/admin/assistant/problems` | query `state` (`open`, `fixed`, `dismissed`), `came_back`, `limit` (1–100, 50), `cursor` | `Problem[]`, most frequent first, with `meta: {next_cursor, counts: {open, fixed, dismissed, came_back}, service: {state, last_review_at, chats_waiting}, build, model}`. `counts.came_back` is for the chosen state. `service.state` is `running`, `stopped`, or `off` when the assistant isn't configured. |
+| `POST /api/admin/assistant/problems/{number}/state` | `{command_id, state, expected_revision}` | `Problem`; 409 `revision_conflict` when its status changed meanwhile. |
+
+**Problem:** `{number, type, wrong, needs_fixing, example, state, times, users,
+last_seen_at, came_back, fixed_at?, since_fix?, changed_at?, changed_by?, revision}`.
+`type` is `misunderstood`, `wrong_answer`, `wrong_change`, `missing_ability` or
+`needless_question`. `came_back` counts its returns, `since_fix` the sightings after
+`fixed_at`, and `changed_by` names the person behind the last status change. New sightings
+don't raise the revision; status changes do.
+
+## 16. Acceptance
 
 See [Keep assistant (REV-79)](../verification/verification-plan.md#keep-assistant-rev-79)
 in the verification plan.
