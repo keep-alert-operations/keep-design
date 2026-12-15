@@ -10,13 +10,14 @@ area: Product areas
 
 [Context map](../map.md)
 
-The in-product assistant: chats, questions, proposals and approval, history marker, chat retention, model endpoint configuration.
+The in-product assistant: chats, proposals and approval, retention, model endpoint, what it knows about each user, the review service and its problems list.
 
 ## Ask like
 
 - How does an assistant proposal get approved and applied?
 - How long are assistant chats kept?
 - Which model endpoint does the assistant call?
+- How does the assistant learn how a user works and list its problems?
 
 ## Read first
 
@@ -28,6 +29,8 @@ Include each source's preamble and scope corrections, plus the selected sections
 
 - [assistant](../../specs/spec-assistant.md) — normative; preamble required.
   - Read the full source.
+- [scope-assistant-review](../../specs/spec-worker-scope.md) — scope; preamble required.
+  - [7. Assistant review service](../../specs/spec-worker-scope.md#7-assistant-review-service)
 - [verify-assistant](../../verification/verification-plan.md) — verification; preamble required.
   - [Keep assistant (REV-79)](../../verification/verification-plan.md#keep-assistant-rev-79)
   - [Additional scalability regressions — 2026-10-06](../../verification/verification-plan.md#additional-scalability-regressions--2026-10-06) (scope correction)
@@ -47,19 +50,23 @@ None listed; use `context.py find` for dated evidence.
 - Who may ask or approve, or chat privacy between users, changes. [Identity, sessions, grants and authorization](identity-access.md)
 - Turn or approval budgets, admission limits or model endpoint outages change. [Reliability and failure behavior](reliability.md)
 - The panel, shortcut, cards or keyboard behavior change. [UI interaction and browser behavior](ui-behavior.md)
-- Chat or proposal tables, the via columns, RLS or the retention role change. [PostgreSQL schema, privileges and migrations](database.md)
+- Chat, proposal, memory, problem or review tables, the via columns, RLS or the retention and review roles change. [PostgreSQL schema, privileges and migrations](database.md)
+- The review service's deployment, login, network access or metrics port change. [Deployment, qualification and coordinated rollout](delivery.md)
 
 ## Where the code lives
 
 - [keep-api instructions](../../../keep-api/AGENTS.md)
+- [keep-contracts instructions](../../../keep-contracts/AGENTS.md)
 - [keep-domain instructions](../../../keep-domain/AGENTS.md)
 - [keep-migrations instructions](../../../keep-migrations/AGENTS.md)
 - [keep-frontend instructions](../../../keep-frontend/AGENTS.md)
+- [keep-delivery instructions](../../../keep-delivery/AGENTS.md)
 - `keep-api/src/keep/assistant/*.py`
+- `keep-frontend/src/components/assistant/*.tsx`
 - `keep-frontend/src/components/assistant-*.tsx`
 
 ## Verification checks
 
-- Read API/domain/frontend guidance; test that nothing changes before approval, roles are checked at approval, items run as existing commands with the via marker, chats stay private and hidden after 30 days, and nothing sensitive is logged.
+- Read API/domain/frontend guidance; test that nothing changes before approval, roles are checked at approval, items run as existing commands with the via marker, chats stay private and hidden after 30 days, the assistant remembers only on request or from habits in two chats, problem entries carry no names, and nothing sensitive is logged.
 
 Candidate context only: matching does not establish completeness. Read applicable workspace/repository instructions, resolve scope corrections, inspect actual code and callers, and expand when new dependencies or uncertainty appear. Requirements outside the selected topics remain binding.

@@ -300,6 +300,14 @@
       ],
       "include_preamble": true
     },
+    "scope-assistant-review": {
+      "path": "keep-design/specs/spec-worker-scope.md",
+      "authority": "scope",
+      "sections": [
+        "7. Assistant review service"
+      ],
+      "include_preamble": true
+    },
     "scope-maintenance": {
       "path": "keep-design/specs/spec-worker-scope.md",
       "authority": "scope",
@@ -2270,11 +2278,12 @@
       "id": "assistant",
       "area": "Product areas",
       "title": "Keep assistant chats, proposals and approval",
-      "covers": "The in-product assistant: chats, questions, proposals and approval, history marker, chat retention, model endpoint configuration.",
+      "covers": "The in-product assistant: chats, proposals and approval, retention, model endpoint, what it knows about each user, the review service and its problems list.",
       "ask_like": [
         "How does an assistant proposal get approved and applied?",
         "How long are assistant chats kept?",
-        "Which model endpoint does the assistant call?"
+        "Which model endpoint does the assistant call?",
+        "How does the assistant learn how a user works and list its problems?"
       ],
       "aliases": [
         "assistant",
@@ -2284,10 +2293,14 @@
         "proposal",
         "via assistant",
         "model endpoint",
-        "llm"
+        "llm",
+        "assistant memory",
+        "review service",
+        "assistant problems"
       ],
       "path_globs": [
         "keep-api/src/keep/assistant/*.py",
+        "keep-frontend/src/components/assistant/*.tsx",
         "keep-frontend/src/components/assistant-*.tsx"
       ],
       "requires": [
@@ -2296,6 +2309,7 @@
       "orientation": [],
       "sources": [
         "assistant",
+        "scope-assistant-review",
         "verify-assistant"
       ],
       "evidence": [],
@@ -2317,18 +2331,24 @@
           "topic": "ui-behavior"
         },
         {
-          "when": "Chat or proposal tables, the via columns, RLS or the retention role change.",
+          "when": "Chat, proposal, memory, problem or review tables, the via columns, RLS or the retention and review roles change.",
           "topic": "database"
+        },
+        {
+          "when": "The review service's deployment, login, network access or metrics port change.",
+          "topic": "delivery"
         }
       ],
       "repositories": [
         "keep-api",
+        "keep-contracts",
         "keep-domain",
         "keep-migrations",
-        "keep-frontend"
+        "keep-frontend",
+        "keep-delivery"
       ],
       "checks": [
-        "Read API/domain/frontend guidance; test that nothing changes before approval, roles are checked at approval, items run as existing commands with the via marker, chats stay private and hidden after 30 days, and nothing sensitive is logged."
+        "Read API/domain/frontend guidance; test that nothing changes before approval, roles are checked at approval, items run as existing commands with the via marker, chats stay private and hidden after 30 days, the assistant remembers only on request or from habits in two chats, problem entries carry no names, and nothing sensitive is logged."
       ]
     },
     {

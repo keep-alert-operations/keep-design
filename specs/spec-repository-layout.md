@@ -9,7 +9,7 @@ behavior, database transaction boundaries and current worker scope are unchanged
 | Repository | Authoritative contents |
 |---|---|
 | keep-frontend | Next.js application including the sign-in page, UI tests, generated HTTP types, frontend image |
-| keep-api | Product routes, password sign-in and human sessions, directory search and save on pick, management commands, synchronous operator provisioning, live publishing and SSE |
+| keep-api | Product routes, password sign-in and human sessions, directory search and save on pick, management commands, synchronous operator provisioning, live publishing and SSE, the assistant and its review service |
 | keep-ingestion | Public v1 and private v2/Grafana Kafka admission, gateway proof, Kong policy, ingestion image |
 | keep-processor | Kafka source consumer, alert source processing and source transaction entrypoint |
 | keep-correlation | Changed-record consumer and correlation worker entrypoint |
@@ -46,6 +46,10 @@ Assistant-selected implementation details:
 - Processor, correlation and indexer have distinct process entrypoints and images.
   Shared consumer mechanics receive an explicit service-owned handler. Indexer
   PostgreSQL reconciliation remains usable during unavailable Kafka hints.
+- The assistant's review service (REV-82) is a second process of the Product API
+  image, with its own entrypoint, deployment and database login
+  ([worker scope 7](spec-worker-scope.md#7-assistant-review-service)). It stays in
+  `keep-api` because it shares the assistant's providers, tools and stored chat format.
 - Delivery retains the legacy dispatcher for explicit helpers and historical
   verification. Active worker templates use the service entrypoints. REV-34–36
   deferrals and Product API live publishing remain authoritative.
