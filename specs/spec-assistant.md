@@ -290,7 +290,7 @@ taken from model text, except paragraph text):
 | `cel` | `cel`, `context` (`feed`, `rule` or `correlation`: the CEL profile it was validated against), `valid`, `matches?` |
 | `timeline` | `items: [{at, text}]` |
 | `actions` | `items: [{kind: "show_in_feed", label, cel, include_suppressed?} \| {kind: "open", label, ref} \| {kind: "reply", label, text}]` |
-| `memory` (REV-82) | `id` (the change), `action` (`remembered`, `changed`, `forgotten` or `not_saved`), `state` (`saved`, `undone` or `cleared`), `name?`, `text?`: the receipt of one memory change. `cleared` receipts carry neither `name` nor `text`. `not_saved` says in `text` why nothing was saved. |
+| `memory` (REV-82) | `id` (the change), `action` (`remembered`, `changed`, `forgotten` or `not_saved`), `state?` (`saved`, `undone` or `cleared`), `name?`, `text?`: the receipt of one memory change; `text` follows `name`. `cleared` receipts carry neither. `not_saved` has no `state` and says in `text` why nothing was saved. |
 
 **MemoryItem (REV-82):** `{id, area: "words" | "usual" | "style", name, text, full?,
 source: "told" | "learned", chats, last_used_at, updated_at}`. `name` is shown bold and
