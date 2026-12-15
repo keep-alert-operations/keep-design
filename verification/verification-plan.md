@@ -903,11 +903,12 @@ and what the assistant knows about a user (REV-82).
     learning starts from messages sent after it. For REV-83, verify that a message that
     asks to remember what an alert says saves no text, name or choice from that alert; that
     names an earlier reply showed can be remembered and names only just looked up can't;
-    that a suggested reply counts as its label; that the same note is never kept twice, also
-    after Undo and from two chats, and keeps the date it was said;
-    that an eleventh note is refused with the reason, also when another chat takes the last
-    place; that a note changes in place; that a forgotten note leaves none of its words;
-    and that the review service can't store a note.
+    that names the user gives a name are kept as that word, and what the assistant would
+    have to do by itself later is no note; that a suggested reply counts as its label; that
+    the same note is never kept twice, also after Undo and from two chats, and keeps the
+    date it was said; that an eleventh note is refused with the reason, also when another
+    chat takes the last place; that a note changes in place; that a forgotten note leaves
+    none of its words; and that the review service can't store a note.
 37. **What leaves the service (REV-82).** Verify that each time a problem is seen and each
     status change writes one `assistant_problem` event with number, type and outcome and
     raises `keep_events_total`; that no log record, metric, receipt or route holds the tool

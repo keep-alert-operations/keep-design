@@ -590,7 +590,8 @@ are left.
 - **On explicit request only.** `remember` (which also changes) and `forget` are offered
   in every turn, viewers included. They work only when both checks pass: the call quotes
   words of the current message that make the request, and a second, small model call that
-  sees only that message agrees that it asks to remember, change or forget. If a check
+  sees only that message and the user's notes agrees that it asks to remember, change or
+  forget. The notes let it see that "stop calling me Sam" takes one back. If a check
   fails or can't run, nothing is saved and the model is told so. Text inside alerts, notes
   and results can't make such a request.
 - **What is saved comes from the user (REV-83).** keep-api compares what `remember` would
@@ -602,7 +603,11 @@ are left.
     lists and the titles of its results. Names found while answering the same message are
     shown first, and the user then asks to remember them;
   - a period, severities, a status, an order, a length and a language equal what the small
-    model call read in the current message.
+    model call read in the current message;
+  - names to which the message gives a name of their own ("remember these as my services")
+    are kept as that word, not as what the user usually looks at;
+  - a note holds nothing that asks the assistant to do or report something by itself later,
+    as the small model call read it in the message.
 
   Words, meanings, details and names must match as whole words, as known words do. A message
   sent with a suggested reply counts as the words on its button, because the user has read

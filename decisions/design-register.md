@@ -3092,10 +3092,12 @@ Assistant-selected details (2026-12-15):
 - **No "Used what I know" step for notes,** as for answer style.
 - **A random ID as the key.** Forget keeps the key of an item, so the key must not hold the
   note's words. A changed note also stays one row with one Undo.
-- **Code compares, the small check reads.** The model call that confirms a request still
-  sees only the user's message. It now also answers which period, severities, status,
-  order, length and language the message states, and whether it points at things shown
-  before. Showing it the item to judge would have let alert text reach it.
+- **Code compares, the small check reads.** The model call that confirms a request sees only
+  the user's message and their notes, which hold nothing but their own words either. It now
+  also answers which period, severities, status, order, length and language the message
+  states, whether it points at things shown before, which name it gives them, and which part
+  asks for something to happen later. Showing it the item to judge would have let alert text
+  reach it. Without the notes it read "stop calling me lassie" as something to remember.
 - **A pressed button says what its label says.** A suggested reply has a label and a text of
   its own, and the panel shows only the label before it is pressed. Counting the text as the
   user's words would let an alert have the model offer "Show details" and send something to
