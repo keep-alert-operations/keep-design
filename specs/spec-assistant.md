@@ -557,7 +557,7 @@ so there is room for what the user says.
   the review service found it (section 14). Told beats learned: the service never changes
   a told item, and a told item replaces a learned one with the same key.
 - **How it is used.** keep-api matches the known words in the message itself, as whole
-  words, and gives the model their meanings. The usual choices are used when the message
+  words and behind Hebrew prefixes, and gives the model their meanings. The usual choices are used when the message
   leaves something out: the model reads one with the `use_habit` tool. Both show the step
   "Used what I know" above the answer, with what was used. Answer style always applies and
   shows no step, because it would stand above every answer (user decision).
@@ -635,7 +635,8 @@ change it, tenant admins included.
 
 - **An entry** has a number, a type (misunderstood request, wrong answer, wrong change,
   missing ability or needless question), what was wrong and what needs fixing (160
-  characters each) and an example (280). It never proposes the fix.
+  characters each) and an example (280); a longer text is cut after a whole sentence. It
+  never proposes the fix.
 - **Times and users.** Each user message in which the problem showed is one sighting.
   "Times" counts sightings, "users" the distinct people behind them. A sighting holds the
   message's ID, the person and the time, no text, and outlives the chat.
@@ -648,9 +649,10 @@ change it, tenant admins included.
 - **No names.** The list is photographed for a coding agent outside the private network,
   so keep-api refuses an entry, whatever the prompt said, that contains a name from the
   chat's results, filters or tool arguments (a person, tenant, alert, incident, object,
-  application or host); an identifier-like word from any of the chat's messages (one with
-  a hyphen, dot, underscore, digit or inner capitals); an address, an ID or a long run of
-  digits; or six words in a row from a user's message. Plain numbers, times, dates and
+  application or host) or two unusual words in a row of one; an identifier-like word from
+  any of the chat's messages (one with a hyphen, dot, underscore, digit or inner capitals)
+  or a capitalised word inside a sentence; an address, an ID or a long run of digits; or
+  six words in a row from a user's message. Plain numbers, times, dates and
   durations, Keep's and product words and ordinary hyphenated words are allowed. Examples
   use the made-up names Alex and Sam. The model gets one chance to rewrite a refused
   entry; after that it is dropped and counted. **The check has a limit:** a plain
