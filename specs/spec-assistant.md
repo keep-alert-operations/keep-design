@@ -562,8 +562,8 @@ as data.
 A note is for what fits no other kind, such as "call me Sam from now on", and for a choice
 that the user wrote in an earlier message and now asks to keep. A user has at
 most 50 items per tenant, at most 10 of them notes; the review service stops adding at 40,
-so there is room for what the user says. A new note beyond the 10 is refused with the
-reason. Undo of a forgotten note still works then, and new notes wait until fewer than 10
+so there is room for what the user says. A new item beyond a limit is refused, and the reply
+carries a `not_saved` receipt with the reason, whatever the model writes. Undo of a forgotten note still works then, and new notes wait until fewer than 10
 are left.
 
 - **Told and learned.** An item is *told* when the user asked for it and *learned* when
