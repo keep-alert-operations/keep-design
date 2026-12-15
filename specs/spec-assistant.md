@@ -35,6 +35,13 @@ fixing, never the fix. The user approved the
 assistant-selected details are in the
 [design register](../decisions/design-register.md#rev-82--the-assistant-lists-its-problems-and-learns-each-user-2026-12-15).
 
+**Later user decision — 2026-12-15 (REV-83).** The user can ask the assistant to remember
+anything, not only the kinds of section 13's list: what fits no kind is kept as a note, in
+the user's own words, only when they ask for it. What `remember` saves must come from the
+user and not from an alert. Section 13 carries the rules; assistant-selected details are in
+the
+[design register](../decisions/design-register.md#rev-83--the-assistant-remembers-anything-the-user-asks-for-2026-12-15).
+
 ## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
@@ -207,7 +214,8 @@ away, the turn is cancelled and whatever finished is kept.
   receipt is the answer (REV-82).
 - **What the model hears about the user (REV-82).** Nothing for a user with nothing
   remembered. Otherwise the system prompt carries, marked as data: the meaning of each
-  known word that occurs in the message, the user's answer style, and only the names of
+  known word that occurs in the message, the user's answer style, all their notes with the
+  date each was said (REV-83), and only the names of
   the usual choices it can read with `use_habit` (section 13). A request to remember,
   change or forget adds at most one small model call to the turn, inside its budget.
 - **Tool record (REV-82).** The turn stores a short record of its tool calls with the
@@ -293,7 +301,7 @@ taken from model text, except paragraph text):
 | `actions` | `items: [{kind: "show_in_feed", label, cel, include_suppressed?} \| {kind: "open", label, ref} \| {kind: "reply", label, text}]` |
 | `memory` (REV-82) | `id` (the change), `action` (`remembered`, `changed`, `forgotten` or `not_saved`), `state?` (`saved`, `undone` or `cleared`), `name?`, `text?`: the receipt of one memory change; `text` follows `name`. `cleared` receipts carry neither. `not_saved` has no `state` and says in `text` why nothing was saved. |
 
-**MemoryItem (REV-82):** `{id, area: "words" | "usual" | "style", name, text, full?,
+**MemoryItem (REV-82, REV-83):** `{id, area: "words" | "usual" | "style" | "notes", name, text, full?,
 source: "told" | "learned", chats, last_used_at, updated_at}`. `name` is shown bold and
 `text` follows it; `full` carries the whole text when `text` shortens a long list.
 `chats` is the number of chats a learned item was seen in.
@@ -549,10 +557,13 @@ as data.
 | `style`: how you like answers | `length` | short, medium or long |
 | | `detail` | at most 120 characters, such as "numbers first" |
 | | `language` | a language name |
+| `notes`: other things you asked me to remember (REV-83) | a random ID | the user's own words, at most 200 characters |
 
-The list is closed: asked to remember anything else, the assistant says what it can
-remember. A user has at most 50 items per tenant; the review service stops adding at 40,
-so there is room for what the user says.
+A note is for what fits no other kind, such as "call me Sam from now on". A user has at
+most 50 items per tenant, at most 10 of them notes; the review service stops adding at 40,
+so there is room for what the user says. A new note beyond the 10 is refused with the
+reason. Undo of a forgotten note still works then, and new notes wait until fewer than 10
+are left.
 
 - **Told and learned.** An item is *told* when the user asked for it and *learned* when
   the review service found it (section 14). Told beats learned: the service never changes
@@ -564,16 +575,34 @@ so there is room for what the user says.
   Both show the step "Used what I know" above the answer, with what was used. Answer style
   always applies and shows no step, because it would stand above every answer (user
   decision).
+- **Notes (REV-83)** are always told: the review service never writes one, and the
+  database refuses a learned one. All of a user's notes reach the model in every message,
+  each with the date it was said, and like answer style they show no step. The current
+  message wins over a note. A note that takes the place of another ("call me Max instead")
+  changes it in one step, with one receipt and one Undo, and the same words are kept once.
+  A note can't make the assistant act later on its own, approve anything or hold a
+  password or key. Asked for that, the assistant says that it saved nothing. Keep can't
+  recognise a password in a text, so this last rule rests on the model.
 - **On explicit request only.** `remember` (which also changes) and `forget` are offered
   in every turn, viewers included. They work only when both checks pass: the call quotes
   words of the current message that make the request, and a second, small model call that
-  sees only that message agrees that it asks to remember, change or forget. A word to
-  remember must also occur in the user's own messages of the chat. If a check fails or
-  can't run, nothing is saved and the model is told so. Text inside alerts, notes and
-  results can't make such a request. **The checks have a limit:** they don't compare what
-  is saved with what was asked. In a message that does ask to remember something, text in
-  an alert could lead the model to save something else too; the receipt shows it, and Undo
-  takes it back.
+  sees only that message agrees that it asks to remember, change or forget. If a check
+  fails or can't run, nothing is saved and the model is told so. Text inside alerts, notes
+  and results can't make such a request.
+- **What is saved comes from the user (REV-83).** keep-api compares what `remember` would
+  save with what the user wrote, and refuses the rest with the reason:
+  - a word, its meaning, an answer detail and a note are copied from the user's own
+    messages in the chat, whatever the case, the spaces and the quotes;
+  - names stand in the user's messages or, when the current message points at something
+    shown ("remember these"), in what an earlier reply of the chat showed: its text, its
+    lists and the titles of its results. Names found while answering the same message are
+    shown first, and the user then asks to remember them;
+  - a period, severities, a status, an order, a length and a language equal what the small
+    model call read in the current message.
+
+  **What remains:** a name that an earlier reply showed can come from an alert, and
+  `forget` can pick another item than the user meant. The receipt shows both, and Undo
+  takes them back. Text that the user pastes into their message counts as theirs.
 - **Receipt and Undo.** The change and its receipt are stored with the reply in one
   transaction, so a turn that fails or is stopped saves nothing. The panel shows
   "Remembered", "Changed" or "Forgotten" with Undo. Undo puts the previous value back; it
@@ -620,7 +649,8 @@ to another tenant's chats.
 - **The habits call** gets only the user's own messages: from their last 10 chats in that
   tenant, within 30 days, sent after the service's first start and after the user's last
   Clear everything. It never gets answers, results or alert text. An item counts only when
-  it cites messages of at least two chats, and for a word, messages that contain it.
+  it cites messages of at least two chats, and for a word, messages that contain it. It
+  can't report a note (REV-83).
 - **One copy at a time per chat.** The service claims a chat with a 10-minute lease and
   renews it while the review runs. No transaction is open during a model call, which may
   take 120 seconds. Everything a review found is stored with the review mark in one

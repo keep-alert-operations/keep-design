@@ -3068,6 +3068,45 @@ and changes to chat retention. Rollback: stop the service, then deploy the earli
 frontend and API; 0073 stays and its tables are unused. Original issue IDs and REV
 numbering are unchanged. Executed evidence belongs in delivery.
 
+## REV-83 — The assistant remembers anything the user asks for (2026-12-15)
+
+User decisions. The user wrote "call me lassie from now on"; the assistant used the name,
+saved nothing and didn't say so. Asked whether to drop the categories of REV-82 or to
+extend the list, they chose to keep the categories and add one open category, filled only
+on explicit request, and to close the gap in the remember check in the same change ("Yes,
+plan it", 2026-12-15). With the plan ("Approve the plan", the same day) they approved:
+
+- **In their own words.** What a user tells is copied, not rewritten: notes, and from now
+  on also the meaning of a word and an answer detail. Code can then prove that no alert
+  text got in. Typos stay, and "20 to 6" is no longer tidied to "20:00 to 06:00".
+- **Names need a second message.** "Remember all services of the payments app" first lists
+  them; "remember these" then saves them.
+- **No mock:** one more group in an existing list, and the existing receipt.
+
+The contract is in [Keep assistant](../specs/spec-assistant.md) sections 4, 5, 13 and 14.
+
+Assistant-selected details (2026-12-15):
+
+- **At most 10 notes of 200 characters,** inside the 50 items. Every note is read in every
+  message; 10 full ones add about 700 tokens to each model call.
+- **No "Used what I know" step for notes,** as for answer style.
+- **A random ID as the key.** Forget keeps the key of an item, so the key must not hold the
+  note's words. A changed note also stays one row with one Undo.
+- **Code compares, the small check reads.** The model call that confirms a request still
+  sees only the user's message. It now also answers which period, severities, status,
+  order, length and language the message states, and whether it points at things shown
+  before. Showing it the item to judge would have let alert text reach it.
+- **Migration 0074** replaces the check on `assistant_memory.area` and adds one that a note
+  is told. It changes no row.
+- **The habits call is unchanged,** so its quality result still stands.
+
+Accepted risks: the model refuses passwords, code can't; a name that an earlier reply showed
+can come from an alert; stricter checks refuse a meaning the model worded itself, and it is
+told to copy instead. Left out: learning notes, notes from older chats, and adding or
+editing notes by hand. Rollback: an API of REV-82 fails for a user who has a note, so the
+notes are deleted first, as the OpenShift runbook describes; 0074 stays. Original issue IDs
+and REV numbering are unchanged. Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording
