@@ -576,8 +576,9 @@ so there is room for what the user says.
   with the chat. Command receipts hold only IDs and the outcome.
 - **Forget** keeps the area and the key and removes the value, so the service doesn't
   learn the item again. Being told it again, or Undo, brings it back.
-- **Clear everything** removes every item and every forgotten key, blanks the receipts and
-  previous values stored in the user's chats of that tenant, and records the time. From
+- **Clear everything** removes every item and every forgotten key, blanks the receipts,
+  the previous values and what "Used what I know" showed in the user's chats of that
+  tenant, and records the time. From
   then on only messages sent after it are learned from. A turn or a review that was
   running checks that time before it saves; the turn then says in its receipt that nothing
   was saved. The user's chats stay.
