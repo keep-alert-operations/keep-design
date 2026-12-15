@@ -559,7 +559,8 @@ as data.
 | | `language` | a language name |
 | `notes`: other things you asked me to remember (REV-83) | a random ID | the user's own words, at most 200 characters |
 
-A note is for what fits no other kind, such as "call me Sam from now on". A user has at
+A note is for what fits no other kind, such as "call me Sam from now on", and for a choice
+that the user wrote in an earlier message and now asks to keep. A user has at
 most 50 items per tenant, at most 10 of them notes; the review service stops adding at 40,
 so there is room for what the user says. A new note beyond the 10 is refused with the
 reason. Undo of a forgotten note still works then, and new notes wait until fewer than 10
@@ -579,7 +580,10 @@ are left.
   database refuses a learned one. All of a user's notes reach the model in every message,
   each with the date it was said, and like answer style they show no step. The current
   message wins over a note. A note that takes the place of another ("call me Max instead")
-  changes it in one step, with one receipt and one Undo, and the same words are kept once.
+  changes it in one step, with one receipt that names the old one, and one Undo. The same
+  words are kept once: saying them again gives the note a new date, two chats that save them
+  at the same moment leave one, and Undo of a forgotten note is refused when it was said
+  again since. Undo also brings back the date the words were said.
   A note can't make the assistant act later on its own, approve anything or hold a
   password or key. Asked for that, the assistant says that it saved nothing. Keep can't
   recognise a password in a text, so this last rule rests on the model.
@@ -600,9 +604,14 @@ are left.
   - a period, severities, a status, an order, a length and a language equal what the small
     model call read in the current message.
 
-  **What remains:** a name that an earlier reply showed can come from an alert, and
-  `forget` can pick another item than the user meant. The receipt shows both, and Undo
-  takes them back. Text that the user pastes into their message counts as theirs.
+  Words, meanings, details and names must match as whole words, as known words do. A message
+  sent with a suggested reply counts as the words on its button, because the user has read
+  nothing else of it.
+
+  **What remains:** a name that an earlier reply showed, or the label of a button, can come
+  from an alert, and `forget` or a replacing note can pick another item than the user meant.
+  The receipt shows each, and Undo takes it back. Text that the user pastes into their
+  message counts as theirs.
 - **Receipt and Undo.** The change and its receipt are stored with the reply in one
   transaction, so a turn that fails or is stopped saves nothing. The panel shows
   "Remembered", "Changed" or "Forgotten" with Undo. Undo puts the previous value back; it

@@ -3096,6 +3096,10 @@ Assistant-selected details (2026-12-15):
   sees only the user's message. It now also answers which period, severities, status,
   order, length and language the message states, and whether it points at things shown
   before. Showing it the item to judge would have let alert text reach it.
+- **A pressed button says what its label says.** A suggested reply has a label and a text of
+  its own, and the panel shows only the label before it is pressed. Counting the text as the
+  user's words would let an alert have the model offer "Show details" and send something to
+  remember.
 - **Migration 0074** replaces the check on `assistant_memory.area` and adds one that a note
   is told. It changes no row.
 - **The habits call is unchanged,** so its quality result still stands.
