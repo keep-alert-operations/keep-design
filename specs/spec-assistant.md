@@ -608,7 +608,9 @@ are left.
   a told item, and a told item replaces a learned one with the same key.
 - **How it is used.** keep-api matches the known words in the message itself, as whole
   words and behind Hebrew prefixes, but not inside a longer name ("prod" in "prod-us" or
-  "api.prod.internal"), and gives the model their meanings. The usual choices are used
+  "api.prod.internal"), and gives the model their meanings. Of the saved words that the
+  message doesn't hold, the model learns only how many there are, so that it doesn't tell
+  the user that nothing else is saved. The usual choices are used
   when the message leaves something out: the model reads one with the `use_habit` tool.
   Both show the step "Used what I know" above the answer, with what was used. Answer style
   always applies and shows no step, because it would stand above every answer (user
