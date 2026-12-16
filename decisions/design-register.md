@@ -3105,6 +3105,10 @@ Assistant-selected details (2026-12-15):
 - **Migration 0074** replaces the check on `assistant_memory.area` and adds one that a note
   is told. It changes no row.
 - **The habits call is unchanged,** so its quality result still stands.
+- **The habits call reads a pressed button the same way** (added 2026-12-16). It took the
+  text behind the button as the user's words, so an alert could have it learned as a habit.
+  Only buttons offered before the message count; without that, a later reply could replace
+  what the user typed. The prompt and the tool stay as they were.
 
 Accepted risks: the model refuses passwords, code can't; a name that an earlier reply showed
 can come from an alert; stricter checks refuse a meaning the model worded itself, and it is

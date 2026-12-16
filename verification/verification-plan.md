@@ -885,7 +885,8 @@ and what the assistant knows about a user (REV-82).
     heartbeat or after 15 minutes of failing calls with chats waiting, and not on a quiet
     day, on the first chat after it or during one long review.
 34. **Learning (REV-82).** Verify that a habit is learned only when the user's own messages
-    in two or more chats show it, never from answers, results or alert text; that a
+    in two or more chats show it, never from answers, results or alert text, nor from the
+    text behind a suggested reply, which counts as its label (REV-83); that a
     forgotten item isn't learned again; that the service never changes what the user told;
     and that no other user or tenant gets any of it.
 35. **Using what it knows (REV-82).** Verify that a message with a known word reaches the

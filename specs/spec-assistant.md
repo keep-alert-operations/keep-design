@@ -662,9 +662,11 @@ to another tenant's chats.
   whatever their type.
 - **The habits call** gets only the user's own messages: from their last 10 chats in that
   tenant, within 30 days, sent after the service's first start and after the user's last
-  Clear everything. It never gets answers, results or alert text. An item counts only when
-  it cites messages of at least two chats, and for a word, messages that contain it. It
-  can't report a note (REV-83).
+  Clear everything. It never gets answers, results or alert text. A message sent with a
+  suggested reply counts as the words on its button, as in section 13, never as the text
+  behind it. Only buttons offered before the message count: one offered later can't replace
+  what the user typed. An item counts only when it cites messages of at least two chats, and
+  for a word, messages that contain it. It can't report a note (REV-83).
 - **One copy at a time per chat.** The service claims a chat with a 10-minute lease and
   renews it while the review runs. No transaction is open during a model call, which may
   take 120 seconds. Everything a review found is stored with the review mark in one
