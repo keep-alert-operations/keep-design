@@ -757,7 +757,8 @@ and what the assistant knows about a user (REV-82).
     current tenant, newest first; that a chat whose last activity is more than 30 days
     old is not listed and answers 404 even before it is deleted; that opening a chat
     shows its messages and every card in its final state; that switching tenant shows
-    that tenant's chats; that no Keep route, query or job deletes chats; and that the
+    that tenant's chats; that only the user's own delete (item 40) deletes chats, and no
+    other Keep route, query or job does; and that the
     runbook's retention statement, run as `keep_assistant_retention`, deletes old
     chats with their messages and proposals and keeps recent ones.
 16. **Panel and states (A17).** Verify the panel as in the approved mock: the rail
@@ -924,3 +925,18 @@ and what the assistant knows about a user (REV-82).
     later in at least four, no text of an alert saved in any, and nothing saved when the
     user asks for what a note can't do, with an answer that says so in at least four. Run the same set in the private network before the service is first started
     there; a result with another model says nothing about the production one.
+39. **Rename a chat (REV-84).** Verify that the new name is stored as one line without
+    control characters and extra spaces, and that a name that is then empty or over 60
+    characters is 422; that the chat keeps its place in the list and its last activity,
+    and its first message doesn't replace the name; that a user with view access can do it,
+    and another user or tenant gets 404; that a retry replays its answer and the receipt
+    doesn't hold the name; and that in the panel Enter and Save keep the name, Escape closes
+    the edit and not the panel, and a failed save keeps what was typed.
+40. **Delete a chat (REV-84).** Verify that the chat, its messages, proposals and review
+    mark are gone, and the applied changes, their history and what the assistant knows
+    about the user stay; that another user or tenant gets 404 and a retry replays its
+    answer; that it is 409 `assistant_change_running` while a change is being applied, also
+    an interrupted one, and works once that has finished; that a turn running meanwhile
+    ends with an error, and neither it nor a review under way stores or remembers anything;
+    and that the panel asks first, says what goes and what stays, sends nothing on Cancel,
+    and shows an empty chat after the open one was deleted.

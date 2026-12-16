@@ -234,6 +234,12 @@ names, and a sighting holds a person, a message ID and a time, no text." They ou
 chats they came from. See [Keep assistant 13 to 15](spec-assistant.md#13-what-the-assistant-knows-about-a-user-rev-82)
 and [REV-82](../decisions/design-register.md#rev-82--the-assistant-lists-its-problems-and-learns-each-user-2026-12-15).
 
+**Later user decision — 2026-12-16 (REV-84):** a user can delete their own assistant chat
+at any time, for good; Keep deletes no chat otherwise, and the operating team's 30 days
+are unchanged. The command receipts of the chat's change cards stay. See
+[Keep assistant 9](spec-assistant.md#9-chats-and-retention-r3-rev-79) and
+[REV-84](../decisions/design-register.md#rev-84--users-rename-and-delete-their-chats-2026-12-16).
+
 **Current scope (REV-34):** Retention sweeps are not deployed: no daily cleanup runs, and alerts and incidents are not retired 90 days after resolution; see [worker scope](spec-worker-scope.md#2-assignment-and-data-lifetime-automation). The read-time history and command-result access windows below remain normative.
 
 This matrix summarizes product retention; resource documents define hold and cleanup details. “Days” always means elapsed 24-hour days; holds extend only needed content/proof. No manual history editor/deleter is added.

@@ -2625,7 +2625,7 @@ panel on every screen; and chats are kept per user for 30 days. They approved th
   configuration chooses one.
 - **Retention by the team.** "dont delete them yourself, we will apply the
   retention". Keep never deletes chats; the operating team deletes chats older than
-  30 days.
+  30 days. (Changed by REV-84: users can delete their own chats.)
 - **Operations as mocked.** The operation list is the mock's: 6 questions and 31
   changes to alerts, incidents, maintenance windows, presets, dashboards and
   correlation rules. Deletes, operators and API keys, permissions, tenant settings
@@ -3116,6 +3116,44 @@ told to copy instead. Left out: learning notes, notes from older chats, and addi
 editing notes by hand. Rollback: an API of REV-82 fails for a user who has a note, so the
 notes are deleted first, as the OpenShift runbook describes; 0074 stays. Original issue IDs
 and REV numbering are unchanged. Executed evidence belongs in delivery.
+
+## REV-84 — Users rename and delete their chats (2026-12-16)
+
+User decisions. The user asked to "add the ability in the UI to delete chats and update
+their names". They approved the [rename and delete mock](https://claude.ai/code/artifact/3c90e2bb-ef8b-4e95-a8ac-486154638dcc)
+(version 1797440179-0ecf, "Approve the mock", 2026-12-16), permanent delete included, and the
+built UI follows it. This changes one decision of REV-79: Keep deletes a chat when, and only
+when, its user does. Retention stays the operating team's, and the assistant itself still
+can't delete anything. With the plan ("Approve the plan", the same day) they approved:
+
+- **Receipts of change cards stay** after a delete, as they do after the operating team's.
+  They let a retried command replay its answer, hold the card and none of the user's
+  messages, and never expire today.
+
+The contract is in [Keep assistant](../specs/spec-assistant.md) sections 2, 5, 9 and 10.
+
+Assistant-selected details (2026-12-16):
+
+- **Two commands on the chat,** `rename` and `delete`, in the shape of the memory routes.
+  Their receipts hold an ID and the outcome, so a deleted chat's name isn't kept there.
+- **A delete waits for a change being applied** (409 `assistant_change_running`), because an
+  approval stores each result in the card it would remove. The delete locks the chat, then
+  its cards: an approve that comes first makes it wait and then refuse, and one that comes
+  later finds no card.
+- **A running answer doesn't block a delete.** The turn locks the chat again before it stores
+  anything, finds it gone and ends with an error.
+- **A rename isn't activity,** so it neither moves the chat up nor restarts its 30 days.
+- **"This chat is no longer available"** now gives both reasons, deleted or older than 30
+  days, because another tab can delete the chat a user is writing in.
+- **No migration.** The Product API's role could already delete its tenant's chats, and the
+  tables cascade.
+
+Accepted risk: a chat deleted in the milliseconds in which the review service claims it logs
+a failed review, or shows the service as not ready for up to 30 seconds; nothing wrong is
+stored. Left out: deleting several chats at once, an undo, and renaming or deleting by asking
+the assistant. Rollout: the API first, then the frontend; rollback in the other order.
+Deleted chats don't come back. Original issue IDs and REV numbering are unchanged. Executed
+evidence belongs in delivery.
 
 ## Context catalog: current skill names and plan files — 2026-11-16
 

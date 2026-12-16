@@ -42,6 +42,13 @@ user and not from an alert. Section 13 carries the rules; assistant-selected det
 the
 [design register](../decisions/design-register.md#rev-83--the-assistant-remembers-anything-the-user-asks-for-2026-12-15).
 
+**Later user decision — 2026-12-16 (REV-84).** Users can rename their own chats and delete
+them for good. Until then Keep never deleted a chat. The user approved the
+[rename and delete mock](https://claude.ai/code/artifact/3c90e2bb-ef8b-4e95-a8ac-486154638dcc) (version
+1797440179-0ecf), permanent delete included, and the built UI follows it. Sections 2, 5 and
+9 carry the rules; assistant-selected details are in the
+[design register](../decisions/design-register.md#rev-84--users-rename-and-delete-their-chats-2026-12-16).
+
 ## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
@@ -94,6 +101,12 @@ can do it.
   the caret. Arrows with Shift, Alt, Ctrl or Cmd keep their usual meaning. A recalled
   message is a draft: Enter sends it, edited or not, as a new message. A new chat has
   no history.
+- **Your chats (REV-84):** every chat in the list has a "⋯" button, "Actions for <title>",
+  with Rename and Delete chat. Rename edits the name in its row: Enter or Save keeps it,
+  Escape or Cancel leaves it as it was, and a failed save keeps what was typed. Delete asks
+  first and says what goes and what stays (section 9). Deleting the open chat leaves a new,
+  empty chat, and an answer still being written stops. Escape closes the menu or the edit
+  before it closes the panel.
 - **Screen context:** each message carries what the user is looking at (section 5,
   `context`). keep-api reads the named objects with the user's access before it tells
   the model about them; objects the user can't read are dropped silently. The panel
@@ -243,6 +256,8 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `GET /chats` | — | The caller's chats in this tenant updated in the last 30 days, newest first, at most 50: `[{id, title, created_at, updated_at, applied_items, pending_proposals}]`. `applied_items` counts items applied through the chat; `pending_proposals` counts proposals still pending. |
 | `POST /chats` | `{command_id}` | 201 `{id, title, created_at, updated_at}`; title is "New chat" until the first message names it. |
 | `GET /chats/{chat_id}` | — | `{id, title, created_at, updated_at, messages: Message[], proposals: Proposal[]}`. 404 for another user's chat or one older than 30 days. |
+| `POST /chats/{chat_id}/rename` (REV-84) | `{command_id, title}` | `{id, state: "renamed"}`. Control characters are removed and runs of spaces become one; a name that is then empty or longer than 60 characters is 422. |
+| `POST /chats/{chat_id}/delete` (REV-84) | `{command_id}` | `{id, state: "deleted"}` (section 9). 409 `assistant_change_running` while a change of the chat is being applied. |
 | `POST /chats/{chat_id}/messages` | `{command_id, text, context}` | `text/event-stream` (below). Errors before the stream starts are JSON. |
 | `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}], selected_alert_ids?}` | `Proposal` with item results. Route budget 60 s. `meta.alert_revisions` (REV-80) maps the alerts in `selected_alert_ids` and the alerts the card's items target to their current revisions, as far as the user can read them; it is left out when there are none. |
 | `POST /proposals/{id}/cancel` | `{command_id}` | `Proposal` (`cancelled`). |
@@ -252,6 +267,11 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `POST /memory/{item_id}/forget` (REV-82) | `{command_id}` | `{id, state: "forgotten"}`; 404 when the caller has no such item. |
 | `POST /memory/clear` (REV-82) | `{command_id}` | `{state: "cleared"}`. |
 | `POST /memory/undo` (REV-82) | `{command_id, message_id, change_id}` | `{message_id, change_id, state: "undone"}`; 409 `memory_changed` when the item changed later or everything was cleared since. |
+
+Rename and delete (REV-84) need no more than access to the tenant, because they change
+nothing but the caller's own chat. Both are 404 for another user's chat, one older than 30
+days and one already deleted. Their receipts hold the chat's ID and the outcome, never the
+name.
 
 `context` is `{section, alert_id?, incident_id?, preset_id?, dashboard_id?, rule_id?,
 window_id?, feed?: {cel, q, include_suppressed}, selected_alert_ids?}`. `section` is one
@@ -475,14 +495,30 @@ activity. Every history timeline shows "via assistant" beside the actor.
   its last activity." What leaves a chat is bounded by sections 13 and 15.
 - A chat older than 30 days (by its last activity) is hidden: it is not listed, not
   readable and not given to the model, even when it has not been deleted yet (SC 19).
-- **Keep never deletes chats.** The operating team applies retention by deleting chats
+- **The user names the chat (REV-84).** A new chat is named after its first message; the
+  user can change the name at any time, and Keep doesn't change it again. A rename is not
+  activity: the chat keeps its place in the list, its 30 days and its turn for review.
+- **Keep deletes a chat only when its user does (REV-84).** The user deletes their own chat
+  in the panel, after a confirmation and for good. No other route, query or job of Keep
+  deletes chats, and the assistant can't (section 1).
+- **The operating team applies retention** by deleting chats
   whose last activity is more than 30 days old, as a login granted the NOLOGIN role
-  `keep_assistant_retention`, with the statement in the OpenShift runbook. Deleting a
+  `keep_assistant_retention`, with the statement in the OpenShift runbook.
+- **What a delete removes.** Either way, deleting a
   chat deletes its messages and proposals; it never touches the history its approved
   changes wrote. It also deletes the chat's review mark (REV-82). Problems, their
   sightings and what the assistant knows about a user are not part of a chat and stay
-  (sections 13 and 15).
-- SC 19's retention matrix carries the assistant-chat row (REV-79 banner there).
+  (sections 13 and 15). The command receipts of Approve, Cancel, Prepare again and Undo
+  stay too. They hold the card as it was answered, with the titles of its targets and a
+  proposed note, and none of the user's messages; no screen or route lists them (user
+  decision, REV-84).
+- **A delete during other work (REV-84).** While a proposal of the chat is `approving`, the
+  delete is 409 `assistant_change_running` and removes nothing, because the approval still
+  has to store its results; an interrupted one is finished from its card first. A waiting
+  proposal goes with the chat and nothing is applied: an approve that arrives later is 404.
+  A turn still running ends with `error`, and nothing of it is stored or remembered. A
+  review under way stores nothing.
+- SC 19's retention matrix carries the assistant-chat row (REV-79 and REV-84 notes there).
 
 ## 10. Limits and failures (N3; REV-79)
 
@@ -494,6 +530,7 @@ activity. Every history timeline shows "via assistant" beside the actor.
 | Unknown or forbidden tool name from the model | Refused inside the turn; nothing is written. |
 | Process busy | 429 `assistant_busy`, Retry-After 10. |
 | A turn already running for the user | 409 `assistant_turn_running`. |
+| Delete while a change of the chat is being applied (REV-84) | 409 `assistant_change_running`; nothing is deleted, and the panel says to delete the chat when the change has finished. |
 | Not configured | 503 `assistant_not_configured` (status still answers). |
 | Database unavailable | The usual route-specific 503 (SC 6). |
 
