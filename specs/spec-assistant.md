@@ -101,6 +101,11 @@ can do it.
   the caret. Arrows with Shift, Alt, Ctrl or Cmd keep their usual meaning. A recalled
   message is a draft: Enter sends it, edited or not, as a new message. A new chat has
   no history.
+- **Copy a message (2026-12-17):** every message the user sent has a "Copy message" button
+  beside it, one that was not sent and one still running included. It copies what the user
+  wrote, line breaks included, without the labels in the bubble ("N selected alerts", "Not
+  sent"), then shows a tick and says "Copied" to screen readers. When the browser refuses,
+  the panel says so under the message. Nothing is sent to Keep.
 - **Your chats (REV-84):** every chat in the list has a "⋯" button, "Actions for <title>",
   with Rename and Delete chat. Rename edits the name in its row: Enter or Save keeps it,
   Escape or Cancel leaves it as it was, and a failed save keeps what was typed. Delete asks
