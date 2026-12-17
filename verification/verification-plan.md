@@ -947,6 +947,8 @@ and what the assistant knows about a user (REV-82).
     and that the panel asks first, says what goes and what stays, sends nothing on Cancel,
     and shows an empty chat after the open one was deleted.
 41. **Copy a message (REV-79).** Verify that every message the user sent has Copy message, a
-    reopened chat's and an unsent one included, and that answers have none; that it copies
-    what the user wrote with its line breaks and without the labels in the bubble, by mouse
-    and by keyboard; and that a refused copy says so under the message.
+    reopened chat's and an unsent one included, and that answers have none; that only the
+    message whose row is hovered shows it, also from the space beside the bubble, that the
+    keyboard reaches and shows it, and that a touch screen always does; that it copies what
+    the user wrote with its line breaks and without the labels in the bubble, by mouse and by
+    keyboard; and that a refused copy says so under the message.
