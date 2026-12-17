@@ -1192,6 +1192,21 @@
         "assistant"
       ],
       "expect_intent": "question"
+    },
+    {
+      "id": "assistant-problems-photo",
+      "task": "Fix these assistant problems from the photo.",
+      "paths": [],
+      "topics": [],
+      "must_include_topics": [
+        "assistant"
+      ],
+      "must_exclude_topics": [],
+      "must_include_sources": [
+        "assistant",
+        "assistant-problems-runbook"
+      ],
+      "expect_intent": "change"
     }
   ]
 }
