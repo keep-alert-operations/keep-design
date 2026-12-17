@@ -29,6 +29,8 @@ Include each source's preamble and scope corrections, plus the selected sections
 
 - [assistant](../../specs/spec-assistant.md) — normative; preamble required.
   - Read the full source.
+- [assistant-problems-runbook](../../../keep-delivery/docs/runbooks/assistant-problems.md) — instruction; preamble required.
+  - Read the full source.
 - [scope-assistant-review](../../specs/spec-worker-scope.md) — scope; preamble required.
   - [7. Assistant review service](../../specs/spec-worker-scope.md#7-assistant-review-service)
 - [verify-assistant](../../verification/verification-plan.md) — verification; preamble required.

@@ -703,6 +703,16 @@
       ],
       "include_preamble": true
     },
+    "assistant-problems-runbook": {
+      "path": "keep-delivery/docs/runbooks/assistant-problems.md",
+      "authority": "instruction",
+      "sections": [],
+      "intents": [
+        "change",
+        "investigate"
+      ],
+      "include_preamble": true
+    },
     "assistant": {
       "path": "keep-design/specs/spec-assistant.md",
       "authority": "normative",
@@ -2309,6 +2319,7 @@
       "orientation": [],
       "sources": [
         "assistant",
+        "assistant-problems-runbook",
         "scope-assistant-review",
         "verify-assistant"
       ],
