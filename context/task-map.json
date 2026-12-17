@@ -996,6 +996,18 @@
       "sections": [],
       "include_preamble": true
     },
+    "ui-design-system": {
+      "path": "keep-frontend/DESIGN.md",
+      "authority": "implementation",
+      "sections": [],
+      "include_preamble": true
+    },
+    "ui-product-context": {
+      "path": "keep-frontend/PRODUCT.md",
+      "authority": "implementation",
+      "sections": [],
+      "include_preamble": true
+    },
     "contracts-guide": {
       "path": "keep-contracts/README.md",
       "authority": "implementation",
@@ -2653,6 +2665,8 @@
       "orientation": [],
       "sources": [
         "shared-ui-contract",
+        "ui-design-system",
+        "ui-product-context",
         "frontend-guide"
       ],
       "evidence": [],
@@ -2701,6 +2715,8 @@
       "orientation": [],
       "sources": [
         "shared-ui-contract",
+        "ui-design-system",
+        "ui-product-context",
         "frontend-guide"
       ],
       "evidence": [],

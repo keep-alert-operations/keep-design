@@ -28,6 +28,10 @@ Include each source's preamble and scope corrections, plus the selected sections
 - [shared-ui-contract](../../specs/spec-system-completion.md) — normative; preamble required.
   - [3. Navigation and visual system](../../specs/spec-system-completion.md#3-navigation-and-visual-system)
   - [4. Common interaction and information boundaries](../../specs/spec-system-completion.md#4-common-interaction-and-information-boundaries)
+- [ui-design-system](../../../keep-frontend/DESIGN.md) — implementation; preamble required.
+  - Read the full source.
+- [ui-product-context](../../../keep-frontend/PRODUCT.md) — implementation; preamble required.
+  - Read the full source.
 - [frontend-guide](../../../keep-frontend/README.md) — implementation; preamble required.
   - Read the full source.
 
