@@ -2832,6 +2832,20 @@ Assistant-selected details of that change (2026-12-12):
   the user walks on to another one. Arrows with a modifier, and while an input method
   composes, are left alone.
 
+User decision (2026-12-17):
+
+- **Copy a message.** "add a copy button to each prompt". No mock: a small addition to
+  an existing screen. The contract is in
+  [Keep assistant](../specs/spec-assistant.md) section 2.
+
+Assistant-selected details of that change (2026-12-17):
+
+- **"Prompt" means what the user sent,** as in the message history above. The
+  assistant's answers get no button.
+- **Always visible, beside the bubble.** A button that shows only on hover is missing on
+  touch screens. The panel's own icon button is used, and the bubble keeps its width.
+- **Only the user's words are copied.** The labels in the bubble are Keep's.
+
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a
 proxy that buffers the stream delivers the turn only at its end, and a buffered turn
