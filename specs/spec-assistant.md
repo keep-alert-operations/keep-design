@@ -104,10 +104,12 @@ can do it.
   message is a draft: Enter sends it, edited or not, as a new message. A new chat has
   no history.
 - **Copy a message (2026-12-17):** every message the user sent has a "Copy message" button
-  beside it, one that was not sent and one still running included. It copies what the user
-  wrote, line breaks included, without the labels in the bubble ("N selected alerts", "Not
-  sent"), then shows a tick and says "Copied" to screen readers. When the browser refuses,
-  the panel says so under the message. Nothing is sent to Keep.
+  beside it, one that was not sent and one still running included. The button shows only
+  while the pointer is on the message's row or the keyboard is on the button; on touch
+  screens, which can't hover, it always shows. It copies what the user wrote, line breaks
+  included, without the labels in the bubble ("N selected alerts", "Not sent"), then shows a
+  tick and says "Copied" to screen readers. When the browser refuses, the panel says so
+  under the message. Nothing is sent to Keep.
 - **The chat's name (REV-84):** the open chat shows its name on one line under the panel's
   header, "New chat" until it has one. The name appears as soon as the assistant has given
   it (section 9), also while the answer is still being written. A long name is cut and

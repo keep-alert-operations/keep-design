@@ -2837,13 +2837,17 @@ User decision (2026-12-17):
 - **Copy a message.** "add a copy button to each prompt". No mock: a small addition to
   an existing screen. The contract is in
   [Keep assistant](../specs/spec-assistant.md) section 2.
+- **Shown on hover.** Later the same day, after the button was always visible: "i want the
+  button to only be visible when the user hovers over the prompt's row".
 
 Assistant-selected details of that change (2026-12-17):
 
 - **"Prompt" means what the user sent,** as in the message history above. The
   assistant's answers get no button.
-- **Always visible, beside the bubble.** A button that shows only on hover is missing on
-  touch screens. The panel's own icon button is used, and the bubble keeps its width.
+- **Beside the bubble, its place kept.** The panel's own icon button is used. The bubble
+  keeps its width and nothing moves when the button appears.
+- **Keyboard and touch keep it.** The button also shows while the keyboard is on it, and
+  always on touch screens, which can't hover; otherwise those users could not find it.
 - **Only the user's words are copied.** The labels in the bubble are Keep's.
 
 Accepted risks: the model can misread a request or write a wrong filter, which
