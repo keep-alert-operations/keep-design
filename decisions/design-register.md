@@ -3162,6 +3162,29 @@ Assistant-selected details (2026-12-16):
 - **No migration.** The Product API's role could already delete its tenant's chats, and the
   tables cascade.
 
+User decisions (2026-12-17):
+
+- **The assistant names a new chat.** "i want the assistant to give a name to the chat
+  instead of naming it as the first prompt". Until then a chat was named after its
+  first message; that name now stands in only until the assistant's, or when there is none.
+- **The open chat shows its name at the top.** "also i want the name of the chat to be at
+  the top of the open chat". No mock: one line on an existing screen.
+
+Assistant-selected details of that change (2026-12-17):
+
+- **A model call of its own, beside the answer.** A tool of the answering model would change
+  what that model does and come only when it thinks of it; a call after the answer would keep
+  the composer waiting. It costs one small call for each new chat.
+- **It reads the first message and the screen's label only,** so a name is there within
+  seconds and tells nothing that the user didn't write or see. "What happened here?" gets
+  its subject from the screen.
+- **One try, 10 seconds.** A chat without a name from the model keeps its first message.
+  Nothing tries again later, and older chats aren't renamed.
+- **The user's name always wins,** because the assistant's replaces only the first message
+  it was made from.
+- **The name has a line of its own** under the panel's header: beside the title and the
+  icons about 140 pixels are left, too few for a name.
+
 Accepted risk: a chat deleted in the milliseconds in which the review service claims it logs
 a failed review, or shows the service as not ready for up to 30 seconds; nothing wrong is
 stored. Left out: deleting several chats at once, an undo, and renaming or deleting by asking

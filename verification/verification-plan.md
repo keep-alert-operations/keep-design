@@ -931,7 +931,13 @@ and what the assistant knows about a user (REV-82).
     and its first message doesn't replace the name; that a user with view access can do it,
     and another user or tenant gets 404; that a retry replays its answer and the receipt
     doesn't hold the name; and that in the panel Enter and Save keep the name, Escape closes
-    the edit and not the panel, and a failed save keeps what was typed.
+    the edit and not the panel, and a failed save keeps what was typed. Verify also that the
+    assistant names a new chat from its first message only, once; that the answer arrives
+    and the chat keeps that message as its name when the model gives none, an unusable one or
+    one too late; that a name the user gave meanwhile stays; and that the open chat shows its
+    name at the top, also after a rename. With the configured model, run
+    `qualification/assistant-learning` part `names` in delivery: no case right in less than
+    80 % of its runs.
 40. **Delete a chat (REV-84).** Verify that the chat, its messages, proposals and review
     mark are gone, and the applied changes, their history and what the assistant knows
     about the user stay; that another user or tenant gets 404 and a retry replays its

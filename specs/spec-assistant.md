@@ -48,6 +48,8 @@ them for good. Until then Keep never deleted a chat. The user approved the
 1797440179-0ecf), permanent delete included, and the built UI follows it. Sections 2, 5 and
 9 carry the rules; assistant-selected details are in the
 [design register](../decisions/design-register.md#rev-84--users-rename-and-delete-their-chats-2026-12-16).
+Later the same decision (2026-12-17): the assistant names a new chat, instead of the chat
+being called by its first message, and the open chat shows its name at the top.
 
 ## 1. Scope and roles (A4, A5; REV-79)
 
@@ -106,6 +108,10 @@ can do it.
   wrote, line breaks included, without the labels in the bubble ("N selected alerts", "Not
   sent"), then shows a tick and says "Copied" to screen readers. When the browser refuses,
   the panel says so under the message. Nothing is sent to Keep.
+- **The chat's name (REV-84):** the open chat shows its name on one line under the panel's
+  header, "New chat" until it has one. The name appears as soon as the assistant has given
+  it (section 9), also while the answer is still being written. A long name is cut and
+  stands whole in its tooltip. Lists of chats and of what is known show no such line.
 - **Your chats (REV-84):** every chat in the list has a "⋯" button, "Actions for <title>",
   with Rename and Delete chat. Rename edits the name in its row: Enter or Save keeps it,
   Escape or Cancel leaves it as it was, and a failed save keeps what was typed. Delete asks
@@ -236,6 +242,11 @@ away, the turn is cancelled and whatever finished is kept.
   date each was said (REV-83), and only the names of
   the usual choices it can read with `use_habit` (section 13). A request to remember,
   change or forget adds at most one small model call to the turn, inside its budget.
+- **Naming a new chat (REV-84).** The first message of a chat that its user hasn't named
+  adds one small model call, made beside the answer and cut after 10 seconds. It sees that
+  message, the screen's label and the number of selected alerts, marked as data, and
+  nothing else of the user, the tenant or the chat. It never delays or fails the answer: the
+  stream only ends once it is over. If the client goes away it is dropped with the turn.
 - **Tool record (REV-82).** The turn stores a short record of its tool calls with the
   user message, so a failed turn keeps it too: for each call the tool, its arguments and
   the number of results or the error, at most 8 KiB in all; over that, arguments are left
@@ -259,7 +270,7 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 |---|---|---|
 | `GET /status` | — | `{enabled, provider, can_change}`. Always 200. `provider` is `openai`, `anthropic` or null; `can_change` is true for edit and admin. |
 | `GET /chats` | — | The caller's chats in this tenant updated in the last 30 days, newest first, at most 50: `[{id, title, created_at, updated_at, applied_items, pending_proposals}]`. `applied_items` counts items applied through the chat; `pending_proposals` counts proposals still pending. |
-| `POST /chats` | `{command_id}` | 201 `{id, title, created_at, updated_at}`; title is "New chat" until the first message names it. |
+| `POST /chats` | `{command_id}` | 201 `{id, title, created_at, updated_at}`; title is "New chat" until the first message names it (section 9). |
 | `GET /chats/{chat_id}` | — | `{id, title, created_at, updated_at, messages: Message[], proposals: Proposal[]}`. 404 for another user's chat or one older than 30 days. |
 | `POST /chats/{chat_id}/rename` (REV-84) | `{command_id, title}` | `{id, state: "renamed"}`. Control characters are removed and runs of spaces become one; a name that is then empty or longer than 60 characters is 422. |
 | `POST /chats/{chat_id}/delete` (REV-84) | `{command_id}` | `{id, state: "deleted"}` (section 9). 409 `assistant_change_running` while a change of the chat is being applied. |
@@ -300,6 +311,7 @@ line `: ping` is sent every 15 seconds.
 | `step` | `{id, state: "running" \| "done" \| "failed", label, detail?, detail_kind?: "cel" \| "text" \| "memory"}`. `memory` (REV-82) marks the "Used what I know" step; the panel shows its detail as a link to what the assistant knows. |
 | `message` | `{message: Message}`, the stored assistant message |
 | `proposal` | `{proposal: Proposal, cancelled_proposal_ids?: [id]}`; when the event would exceed 60 KiB it is `{proposal_id, truncated: true, cancelled_proposal_ids?}` and the client reads the chat (`GET /chats/{chat_id}`). `cancelled_proposal_ids` (REV-81) names the waiting proposals this card replaced (section 6), left out when there are none; a replayed turn carries them too. |
+| `chat` (REV-84) | `{title}`: the name the assistant gave the new chat, once it is stored, at any point between `turn` and `done`. Left out when the chat keeps another name (section 9) and in a replayed turn; the client then reads the chat for it. |
 | `error` | `{code, message}`; codes `assistant_model_unavailable`, `assistant_timeout`, `assistant_tool_limit`, `assistant_failed` |
 | `done` | `{}`, last |
 
@@ -500,9 +512,15 @@ activity. Every history timeline shows "via assistant" beside the actor.
   its last activity." What leaves a chat is bounded by sections 13 and 15.
 - A chat older than 30 days (by its last activity) is hidden: it is not listed, not
   readable and not given to the model, even when it has not been deleted yet (SC 19).
-- **The user names the chat (REV-84).** A new chat is named after its first message; the
-  user can change the name at any time, and Keep doesn't change it again. A rename is not
-  activity: the chat keeps its place in the list, its 30 days and its turn for review.
+- **The assistant names the chat, and the user can rename it (REV-84).** With its first
+  message a chat is called by that message, cut to 60 characters, until the assistant has
+  named it (section 4). What the model gives becomes one line without control characters,
+  surrounding quotes and a final full stop, also cut to 60. When it gives no name, or too
+  late, the chat keeps its first message as its name. Later messages never change a name.
+- **The user's name wins (REV-84).** The user can change the name at any time, and Keep
+  doesn't change it again, not even when the assistant's name arrives after it. Neither way
+  of naming is activity: the chat keeps its place in the list, its 30 days and its turn for
+  review. Chats from before 2026-12-17 keep their names.
 - **Keep deletes a chat only when its user does (REV-84).** The user deletes their own chat
   in the panel, after a confirmation and for good. No other route, query or job of Keep
   deletes chats, and the assistant can't (section 1).
@@ -534,6 +552,7 @@ activity. Every history timeline shows "via assistant" beside the actor.
 | More than 12 tool calls | `error` `assistant_tool_limit`. |
 | Unknown or forbidden tool name from the model | Refused inside the turn; nothing is written. |
 | Process busy | 429 `assistant_busy`, Retry-After 10. |
+| The call that names a new chat fails or takes over 10 seconds (REV-84) | The answer is unaffected and the chat keeps its first message as its name; one warning is logged with the reason and no text. |
 | A turn already running for the user | 409 `assistant_turn_running`. |
 | Delete while a change of the chat is being applied (REV-84) | 409 `assistant_change_running`; nothing is deleted, and the panel says to delete the chat when the change has finished. |
 | Not configured | 503 `assistant_not_configured` (status still answers). |
