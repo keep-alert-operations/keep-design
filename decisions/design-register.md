@@ -2850,6 +2850,29 @@ Assistant-selected details of that change (2026-12-17):
   always on touch screens, which can't hover; otherwise those users could not find it.
 - **Only the user's words are copied.** The labels in the bubble are Keep's.
 
+User decision (2026-12-18):
+
+- **What holds for all the matches comes from all of them.** Two entries of the
+  assistant's problems list: it joined separate counts into one claim ("9 firing CPU
+  alerts, all major"), and it stated facts about every match from a page of 20 rows.
+  Counts per field fixed the second and made the first worse, and the user chose: "Build
+  per-name counts". No mock: it changes what the model reads, not a screen. The contract
+  is in [Keep assistant](../specs/spec-assistant.md) section 3.
+
+Assistant-selected details of that change (2026-12-18):
+
+- **One exact count, by name.** The breakdown is one terms aggregation in keep-domain's
+  count reader, in the same point in time as the count: the 8 most frequent names, each
+  with its severities and up to 5 nodes, applications and owners, and the rest counted.
+  Counts per field over all the matches were rejected, because the model joined counts of
+  different alerts. A CEL count per value was rejected too: each new filter text starts
+  a compile, up to 24 per search.
+- **Exact or left out.** Any list that may be incomplete (a nonzero error bound), a count
+  that fails, or a total that differs from the search's leaves the breakdown out; the
+  rows and the number left out are still returned, so a count can't fail a search.
+- **Within the search's budget.** The count runs in what is left of the tool call's
+  10 seconds.
+
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a
 proxy that buffers the stream delivers the turn only at its end, and a buffered turn
