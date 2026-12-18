@@ -952,3 +952,10 @@ and what the assistant knows about a user (REV-82).
     keyboard reaches and shows it, and that a touch screen always does; that it copies what
     the user wrote with its line breaks and without the labels in the bubble, by mouse and by
     keyboard; and that a refused copy says so under the message.
+42. **What a search says about all its matches (REV-79).** Verify that a search matching
+    more alerts than its rows returns how many were left out and a breakdown by alert name
+    whose counts, statuses and times are those of each name's own alerts, with the rest
+    counted under other names and other values; that a search whose rows are all its
+    matches returns neither; that a breakdown list that may be incomplete leaves the
+    breakdown out while the count stands; and that when the count fails or its total
+    differs from the search's, the search still returns its rows without the breakdown.

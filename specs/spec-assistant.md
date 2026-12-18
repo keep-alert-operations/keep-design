@@ -154,6 +154,15 @@ history and live publishing.
 | Q6 | Explain a rule or window | Correlation rule detail, history and diagnostics; maintenance windows and their test |
 | Q7 | Read the selected alerts (REV-80) | A short row for each selected alert, in pages of at most 24 KiB; on request the latest 3 notes and 3 history entries of the first 30, with the number left out |
 
+When a Q1 search matches more alerts than the rows it returns, the result also says how
+many were left out and breaks every match down by alert name, from one exact count of the
+same filter: the 8 most frequent names, each with its count, and the status, severity,
+node, application and owner counts and the oldest and newest time of its own alerts, with
+the rest counted rather than dropped. The breakdown is left out when it could be wrong: a
+count list that may be incomplete, a count that fails, or a total that differs from the
+search's; the rows are returned either way. The model is told to say what holds for all
+the matches from this breakdown or a count, not from the rows (REV-79, 2026-12-18).
+
 **Alert changes (edit):**
 
 | Kind | Operation | Runs as |
