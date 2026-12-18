@@ -681,9 +681,19 @@ are left.
   - names to which the message gives a name of their own ("remember these as my services")
     are kept as that word, not as what the user usually looks at;
   - a note holds nothing that asks the assistant to do or report something by itself later,
-    as the small model call read it in the message.
+    as the small model call read it in the message;
+  - a note, a meaning or an answer detail leaves nothing to an alert, an incident or a
+    result, as the small model call read it in the message ("use the newest alert's
+    severity as my usual severity"), and a note doesn't repeat the request for a choice
+    that was refused because the message doesn't state it: such a value can only come
+    from the user's own words, so the assistant says what it is now and asks the user to
+    state it.
 
-  Words, meanings, details and names must match as whole words, as known words do. A message
+  Words, meanings, details and names must match as whole words, as known words do. A Hebrew
+  word that starts with a letter Hebrew joins to the next word (ש, ו, ה, ב, ל, מ, כ) goes
+  back to the model once before it is saved, because code can't tell that letter from one
+  of the word's own: from "תזכור שפרוד זה payments-eu" the model saves פרוד, and from
+  "תזכור שמונגו זה ledger-db" מונגו. A message
   sent with a suggested reply counts as the words on its button, because the user has read
   nothing else of it.
 
