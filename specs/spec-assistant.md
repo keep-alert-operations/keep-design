@@ -157,22 +157,32 @@ history and live publishing.
 When a Q1 search matches more alerts than the rows it returns, the result also says how
 many were left out and breaks every match down by alert name, from one exact count of the
 same filter: the 8 most frequent names, each with its count, and the status, severity,
-node, application and owner counts and the oldest and newest time of its own alerts, with
-the rest counted rather than dropped. The breakdown is left out when it could be wrong: a
-count list that may be incomplete, a count that fails, or a total that differs from the
-search's; the rows are returned either way. The model is told to say what holds for all
-the matches from this breakdown or a count, not from the rows (REV-79, 2026-12-18).
+environment (REV-85), node, application and owner counts and the oldest and newest time of
+its own alerts, with the rest counted rather than dropped. The breakdown is left out when
+it could be wrong: a count list that may be incomplete, a count that fails, or a total that
+differs from the search's; the rows are returned either way. The model is told to say what
+holds for all the matches from this breakdown or a count, not from the rows (REV-79,
+2026-12-18).
 
-Keep records no test, demo or noise status for an alert. When the alerts a Q1, Q2, Q3 or
-Q7 result returns, or Q1's breakdown, have a node, application, component or site that
-holds a word such as test, demo, qa, staging, uat or sandbox as a whole word, the result
-carries a note: Keep doesn't record whether alerts are test, demo or noise data, these
-names (quoted, at most three) only suggest it, and the model says so as its impression,
-not as a fact or a settled reason that the alerts matter less. An alert's own name and
-object say what went wrong ("Ping test failed", "/dev/sda1"), so they add no note. Other
-results are unchanged (REV-79, 2026-12-19). A result that fits its 24 KiB only without the
-note loses the note, not its data; a Q7 page whose alerts have such names keeps room for
-it.
+**Environment (REV-85).** The alert rows of Q1, Q2 and Q3 results and the Q7 rows carry a
+v2 alert's `environment` (`production` when the sender left it out) and leave it out for a
+v1 alert. The CEL fields the system prompt lists leave `environment` out, although
+filters accept it: listed, it changed every turn's prompt and lowered a turn that looks
+nothing up, so the model learns it from these results (REV-85, user decision 2026-12-20).
+Previews of preset and rule changes label it Environment.
+
+Keep records no test, demo or noise status for an alert; it records only a v2 alert's
+environment (REV-85). When the alerts a Q1, Q2, Q3 or Q7 result returns, or Q1's
+breakdown, have a node, application, component or site that holds a word such as test,
+demo, qa, staging, uat or sandbox as a whole word, the result carries a note: a v2 alert's
+environment is recorded in its `environment` field, which is where the model reads it, and
+these names (quoted, at most three) only suggest more; the model says what they suggest as
+its impression, not as a fact or a settled reason that the alerts matter less. keep-api
+holds the note's exact words; before REV-85 it said that Keep doesn't record whether alerts
+are test, demo or noise data. An alert's own name and object say what went wrong ("Ping
+test failed", "/dev/sda1"), so they add no note. Other results are unchanged (REV-79,
+2026-12-19). A result that fits its 24 KiB only without the note loses the note, not its
+data; a Q7 page whose alerts have such names keeps room for it.
 
 **Alert changes (edit):**
 

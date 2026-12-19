@@ -17,7 +17,7 @@ All 55 original issue identifiers are retained below. Status: **design closed** 
 | ID | Selected contract and reference |
 |---|---|
 | L1 | Native v1/v2 validation, field catalog, managed/source separation and body/field limits are selected in alert operations 1–7; strict common models and wire conventions are completed in system completion 1/5. |
-| L2 | Tenant/schema/operator-specific identity, exact immutable material, collision handling, occurrences and no v1/v2 merging are selected in alert operations 5–9 and technical baseline 8–10. REV-54 adds identity format 2 for a supplied v2 name; unnamed keys are unchanged. |
+| L2 | Tenant/schema/operator-specific identity, exact immutable material, collision handling, occurrences and no v1/v2 merging are selected in alert operations 5–9 and technical baseline 8–10. REV-54 adds identity format 2 for a supplied v2 name; unnamed keys are unchanged. REV-85 adds identity format 3 for a v2 environment other than production; production keys are unchanged. |
 | L3 | REV-33 selects Kafka-confirmed admission, internal delivery UUID replay, per-logical-key append order and tenant-keyed changed order. Ingress UTC and PG application proof order are distinct. Kafka pipeline sections 2–5 and the revised alert/maintenance supplements govern. |
 | L4 | Only selected source fields mutate; manual revision guards remain, while REV-33 removes the pending-source guard and permits queued Kafka input after a manual commit (alert operations 5–7/13–18). Maintenance/correlation evaluate trustworthy before/after snapshots without inventing transitions. |
 | L5 | PG-authoritative source/activity/occurrence/note history, current-note-only search, snapshots and read-your-writes are complete in alert operations 20–27 and technical baseline 8–22. |
@@ -2885,7 +2885,9 @@ Assistant-selected details of that change (2026-12-19):
 
 - **Beside the names, not in the prompt.** An alert lookup whose names hold a word such as
   test, demo, qa, staging, uat or sandbox carries a note that Keep doesn't record test,
-  demo or noise data and that the names only suggest it. A line of the system prompt was
+  demo or noise data and that the names only suggest it. (Changed by REV-85: v2 alerts
+  record their environment in `environment`, and the note points there; names only
+  suggest more.) A line of the system prompt was
   rejected: measured on 18 December, any added line moved how the model saves a Hebrew
   word, and a rule there costs every message. The note reaches only the turns whose
   lookups return such names; every other turn's model input is unchanged.
@@ -3241,6 +3243,90 @@ a failed review, or shows the service as not ready for up to 30 seconds; nothing
 stored. Left out: deleting several chats at once, an undo, and renaming or deleting by asking
 the assistant. Rollout: the API first, then the frontend; rollback in the other order.
 Deleted chats don't come back. Original issue IDs and REV numbering are unchanged. Executed
+evidence belongs in delivery.
+
+## REV-85 — Optional environment on v2 alerts (2026-12-19)
+
+User decisions. The user asked to "add an environment field to the v2 schema. the options
+will be production, integration, stage, development and test with production as default"
+(2026-12-19). The same day they approved the
+[alert environment mock](https://claude.ai/artifact/FvUWZPMnk8h1vDJUuJnN1U) as drawn and
+then the plan ("Approve, $14 budget", the budget being for the assistant comparison below),
+and the built UI follows the mock. The contract is in
+[alert operations field inventory, 1, 3, 5, 7 and 24](../specs/spec-alert-operations.md#native-field-inventory),
+[operator operations 18 and 30](../specs/spec-operator-operations.md#18-grafana-to-v2-field-mapping),
+[preset operations 4](../specs/spec-preset-operations.md#4-columns-and-sorting),
+[alerts technical 6 and 26](../specs/spec-alert-history-technical.md#26-schema-event-and-application-rollout),
+[observability 3](../specs/spec-observability.md#3-alert-content-in-logs)
+and [Keep assistant](../specs/spec-assistant.md) section 3. Their answers of 2026-12-19:
+
+- **Identity.** The same check from two environments is two alerts: the environment joins
+  the v2 identity, and production, sent or left out, keeps today's keys exactly.
+- **Where it shows.** Everywhere `name` is: alert detail, Feed and preset filters, columns,
+  sort and grouping, and maintenance and correlation rules.
+- **V1 and Global.** v1 alerts have no environment, and the v1 schema keeps refusing the
+  field. Global, whose alerts are all v1, offers no Environment field, like Site and Impact.
+- **The mock.** Values are capitalised on screen (Stage) and lower case in CEL. Environment
+  comes after Site in the alert's Details. It is not a default column, and non-production
+  rows get no chip in the flat Feed.
+- **Grafana.** Grafana v2 reads the `environment` label, as the mock shows. A member whose
+  label holds a value outside the five is refused with `invalid_enum` naming
+  `labels.environment`, while the webhook's other members are still admitted. A release
+  note asks tenants to check their rules before the ingestion deploy.
+- **The assistant.** The assistant gets the field in this change. Its test-data note no
+  longer says that Keep doesn't record test data: v2 alerts record their environment in
+  `environment`, and words in names only suggest more. The rewritten note is compared with
+  the current one on the same scenarios, several runs each, before it counts as done.
+
+Assistant-selected details (2026-12-19), approved with the plan:
+
+- **Identity format 3.** A non-production environment uses the prefix
+  `alerts:v2:identity:3` and the array `[2, operator_id, application, component, node_name_or_null, severity, site, impact, runbook_url, name_or_null, environment]`.
+  One format covers named and unnamed alerts, because the name slot can be null.
+  Production keeps formats 1 and 2 byte for byte, so no stored key is reinterpreted.
+- **Production stored as null.** Migration 0075 adds a nullable `alerts.environment` with
+  `CHECK (environment IS NULL OR environment IN ('integration','stage','development','test'))`,
+  no default and no index, and rewrites no rows. Readers resolve a v2 null to `production`
+  and a v1 null to null, as they resolve the default name. Maintenance proof leaves the
+  field out while it is null, so proof recorded before this change stays byte-identical,
+  and existing rows need no backfill. A default was rejected because it would give v1 rows
+  a value. Source payloads and history keep the value as sent.
+- **Case-sensitive enum.** `Stage` is refused, as severity `Critical` is today. A value
+  outside the five is `invalid_enum` with field `environment`; an empty string, null or a
+  number is `invalid_string`, as for every field.
+- **Not in `q`.** Free-text search doesn't match it, because an enum adds nothing to text
+  search. It sorts alphabetically by its lower-case value.
+- **Search.** The strict mapping gains a keyword `environment` with its missing flag. The
+  index needs a rebuild; until then the indexer reports `search_mapping_mismatch`.
+- **Global in the UI only.** The server doesn't refuse the field in Global's filters,
+  sorts or groupings, as it refuses no other v2-only field there.
+- **The assistant.** Its alert and selected-alert rows carry `environment` for v2 alerts,
+  its all-matches breakdown counts each name's environments, and its labels say
+  Environment. The CEL fields its system prompt lists leave the field out, although its
+  filters accept it (user decision, 2026-12-20): listed, it changed every turn's prompt,
+  and in the assistant-learning comparison a turn that looks nothing up ("Forget what you
+  know about me") fell from 18 of 20 to 11 of 20; left out, no case dropped and the
+  test-alerts question was answered from the field 10 of 10.
+- **View alert (REV-28).** The JSON leaves `environment` out for a v1 alert, like the other
+  v2-only fields.
+- **Rollout.** Migration 0075; then the source processor, Product API, indexer and
+  correlation; then the search rebuild; ingestion last, because the processor re-derives
+  the identity and an older one fails on events that carry the field. Rollback runs in
+  reverse: ingestion first, then the new processor drains the received topic, then the
+  rest. The migration stays. Once alerts with another environment exist, roll forward
+  instead: their maintenance proof holds the field, which the older code leaves out of its
+  snapshot, so commands on them fail until the roll-forward (as for names, REV-54).
+
+Accepted risks: Grafana rules that already set an `environment` label to integration,
+stage, development or test held keys without it; from the ingestion deploy their alerts get
+new keys, and the old alerts get no further deliveries, the resolve included, so they stay
+open until resolved by hand. Rules that set it to another value, such as `prod`, are
+refused from then on. The release note says both. Search reports `search_mapping_mismatch`
+until the rebuild completes, as after REV-54 and REV-55. After a rollback, alerts admitted
+with a non-production environment read as `production` until the release returns. Left
+out: environment quick views, a chip on non-production rows, a v1 environment, aliases
+such as prod or staging, dashboard panel options beyond what presets give, and changes to
+existing demo payloads. Original issue IDs and REV numbering are unchanged. Executed
 evidence belongs in delivery.
 
 ## Context catalog: current skill names and plan files — 2026-11-16

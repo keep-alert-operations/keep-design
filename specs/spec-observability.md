@@ -78,7 +78,7 @@ unchanged (section 7).
 |---|---|
 | `id` | Every record that concerns an alert, from the source processor's identity lookup onward |
 | `key_digest` | Every ingestion record of a valid alert, and source-processor records |
-| `application`, `component` (v2), `object` (v1), `node_name`, `name`, `site`, `severity`, `status`, `native_version`, `provider` | Every alert-level record written where the service holds the alert's content: every ingestion and source-processor step, correlation's attachment and outcome records, and the indexer's searchable record |
+| `application`, `component` (v2), `object` (v1), `node_name`, `name`, `site`, `environment` (v2, REV-85), `severity`, `status`, `native_version`, `provider` | Every alert-level record written where the service holds the alert's content: every ingestion and source-processor step, correlation's attachment and outcome records, and the indexer's searchable record |
 | `message`, `impact`, `runbook_url`, `operator`, `time_created`, `key_field` | The whole-alert records: the source processor's record that an input was applied or refused, and ingestion's record of a member that is rejected or whose publication is unconfirmed |
 
 Ingestion handles an input before an alert identifier exists and has no PostgreSQL
