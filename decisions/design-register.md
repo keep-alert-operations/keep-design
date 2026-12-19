@@ -2873,6 +2873,30 @@ Assistant-selected details of that change (2026-12-18):
 - **Within the search's budget.** The count runs in what is left of the tool call's
   10 seconds.
 
+User request (2026-12-19):
+
+- **Test data only as an impression.** The open entry of the assistant's problems list:
+  asked for an analysis, the assistant called alerts on a demo node demo and test data as
+  a fact. Keep records no such status. The user asked to fix it without lowering the
+  cases that pass today. No mock: it changes what the model reads, not a screen. The
+  contract is in [Keep assistant](../specs/spec-assistant.md) section 3.
+
+Assistant-selected details of that change (2026-12-19):
+
+- **Beside the names, not in the prompt.** An alert lookup whose names hold a word such as
+  test, demo, qa, staging, uat or sandbox carries a note that Keep doesn't record test,
+  demo or noise data and that the names only suggest it. A line of the system prompt was
+  rejected: measured on 18 December, any added line moved how the model saves a Hebrew
+  word, and a rule there costs every message. The note reaches only the turns whose
+  lookups return such names; every other turn's model input is unchanged.
+- **Whole words of where an alert comes from.** The node, application, component and site
+  are split into words, so "contest" and "latest" suggest nothing. The alert's own name
+  and object are not read: they say what went wrong ("Ping test failed", "/dev/sda1").
+  Canary releases and synthetic probes run in production, so canary and synthetic are not
+  on the list.
+- **The data before the note.** A result that fits only without the note loses the note.
+  The names are quoted inside the note, so a name can't read as part of its words.
+
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a
 proxy that buffers the stream delivers the turn only at its end, and a buffered turn
