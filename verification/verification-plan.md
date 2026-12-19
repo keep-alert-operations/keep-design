@@ -416,7 +416,7 @@ Verify same-alert multi-condition matches; independent condition windows; no-op 
 
 ### Current alert JSON viewer (REV-28)
 
-Verify View alert is available to readers and editors on alert detail, shows the loaded detail response as formatted JSON without another request/mutation, scrolls long payloads on narrow screens, and closes via Close, Escape and backdrop while preserving keyboard focus and readable content in Light and Dark themes.
+Verify View alert is available to readers and editors on alert detail, shows the loaded detail response as formatted JSON without another request/mutation, leaves out the other schema version's source fields (a v1 alert shows no `component`, `site`, `impact`, `runbook_url` or `name`; a v2 alert no `object`), scrolls long payloads on narrow screens, and closes via Close, Escape and backdrop while preserving keyboard focus and readable content in Light and Dark themes.
 
 ### Bare CEL field identifiers (REV-29)
 

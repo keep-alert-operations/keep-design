@@ -51,7 +51,7 @@ Preserve the prior navigation rule: open the last accessible tenant, falling bac
 
 Use English initial labels, Unicode content, browser locale number formatting and the previously selected date format/timezone labels; the REV-43 screens show times relative to now and keep that format and label in the tooltip. Maintenance continues to display its selected IANA zone. All controls have keyboard alternatives, descriptive labels and error association; target WCAG 2.2 AA in implementation acceptance, including contrast, zoom, focus, dialog trapping/return and reduced motion. No audio, toast-only critical error, blinking count or inaccessible drag-only workflow. This is an acceptance target, not certified accessibility.
 
-The alert detail's **View alert** action presents its already-loaded detail response as read-only formatted JSON in an accessible native modal. Closing the modal returns interaction to its opener. It does not request additional resource data or mutate state; the alert detail endpoint's authorization remains the data boundary.
+The alert detail's **View alert** action presents its already-loaded detail response as read-only formatted JSON in an accessible native modal, leaving out the source fields the alert's schema version does not have ([alert operations section 24](spec-alert-operations.md#24-reads-search-and-presentation)). Closing the modal returns interaction to its opener. It does not request additional resource data or mutate state; the alert detail endpoint's authorization remains the data boundary.
 
 Keep the authenticated workspace mounted during internal page navigation. A route
 change alone does not return users to the initial session-check screen. Continue

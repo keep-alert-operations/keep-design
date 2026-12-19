@@ -212,7 +212,7 @@ Review validation checks documentation consistency, identifiers, local links and
 
 | Review ID | Original coverage | Decision / correction |
 |---|---|---|
-| REV-28 | U1, U5 | User requested a View alert button on the specific alert detail page. It displays the currently loaded detail response as formatted, read-only JSON in a native dialog available to page readers. Dismissal and focus follow native dialog behavior; opening performs no second request or mutation. UI mapping and shared system section 3 record this presentation contract. |
+| REV-28 | U1, U5 | User requested a View alert button on the specific alert detail page. It displays the currently loaded detail response as formatted, read-only JSON in a native dialog available to page readers. Dismissal and focus follow native dialog behavior; opening performs no second request or mutation. UI mapping and shared system section 3 record this presentation contract. Later user decision (2026-12-19): the JSON leaves out the source fields the alert's schema version does not have, which the response holds as null (alert operations 3, REV-77): a v1 alert shows no `component`, `site`, `impact`, `runbook_url` or `name`, and a v2 alert shows no `object`. Fields both versions have stay, null or not. |
 
 ## Bare CEL field identifiers — 2026-09-27
 
