@@ -163,6 +163,17 @@ count list that may be incomplete, a count that fails, or a total that differs f
 search's; the rows are returned either way. The model is told to say what holds for all
 the matches from this breakdown or a count, not from the rows (REV-79, 2026-12-18).
 
+Keep records no test, demo or noise status for an alert. When the alerts a Q1, Q2, Q3 or
+Q7 result returns, or Q1's breakdown, have a node, application, component or site that
+holds a word such as test, demo, qa, staging, uat or sandbox as a whole word, the result
+carries a note: Keep doesn't record whether alerts are test, demo or noise data, these
+names (quoted, at most three) only suggest it, and the model says so as its impression,
+not as a fact or a settled reason that the alerts matter less. An alert's own name and
+object say what went wrong ("Ping test failed", "/dev/sda1"), so they add no note. Other
+results are unchanged (REV-79, 2026-12-19). A result that fits its 24 KiB only without the
+note loses the note, not its data; a Q7 page whose alerts have such names keeps room for
+it.
+
 **Alert changes (edit):**
 
 | Kind | Operation | Runs as |

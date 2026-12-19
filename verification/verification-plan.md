@@ -959,3 +959,11 @@ and what the assistant knows about a user (REV-82).
     matches returns neither; that a breakdown list that may be incomplete leaves the
     breakdown out while the count stands; and that when the count fails or its total
     differs from the search's, the search still returns its rows without the breakdown.
+43. **Test data only as an impression (REV-79).** Verify that a search, alert, incident or
+    selected-alerts result whose alerts' node, application, component or site, or a search
+    breakdown's nodes and applications, hold a word such as demo, qa or staging carries the
+    note that Keep doesn't record test data and the quoted names only suggest it; that a
+    word inside another word ("contest"), an alert name ("Ping test failed") and an object
+    ("/dev/sda1") add no note; that other results, selected-alerts pages included, are
+    unchanged; that a result that fits only without the note keeps its data and loses the
+    note; and that a page of 100 selected alerts with the note stays within 24 KiB.
