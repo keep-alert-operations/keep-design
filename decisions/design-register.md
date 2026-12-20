@@ -3368,6 +3368,49 @@ Left out: a count of the combined selection on the bar, saving quick views into 
 and quick views on dashboards. Original issue IDs and REV numbering are unchanged.
 Executed evidence belongs in delivery.
 
+## REV-87 — Presets and dashboards delete without recovery evidence (2026-12-20)
+
+User decision. The user reported that deleting a preset did not work (2026-12-20). Every
+preset and dashboard delete first wrote a deletion intent to the independent
+recovery-evidence service
+([system completion 20](../specs/spec-system-completion.md#20-cross-resource-deletion-replay-and-restore)),
+no environment has that service (delivery readiness DEL-05), and the `recovery` capability
+gate is never ready, so every delete answered 503 `recovery_not_ready`. Offered three fixes,
+the user chose on 2026-12-20 that presets and dashboards delete without the service:
+
+- **Delete.** One PostgreSQL transaction authorizes the editor, checks the expected
+  revision and, for a preset, live dashboard references, then commits the tombstone, final
+  history revision, activity event, command receipt, collection change and live hint
+  together. It writes nothing outside PostgreSQL and needs neither the `recovery` gate nor
+  an evidence store. Request headers, results, errors, the reference block
+  ([presets 13](../specs/spec-preset-operations.md#13-deletion-and-reference-races)) and
+  idempotent retries are unchanged.
+- **Trade-off.** After a rollback restore of the database, presets and dashboards deleted
+  after the restore point come back, as any other change made after it is undone. Restore
+  reconciliation does not fence them. This replaces "rollback resurrection protection"
+  for these two resources.
+- **Scope.** Maintenance windows and correlation rules keep the protected deletion of
+  system completion 20 and its gate.
+
+Assistant-selected details:
+
+- **Record.** Each delete still writes one `configuration_delete_jobs` row, in a new final
+  state `committed` (migration 0076) with no evidence identifiers, digest, acknowledgements
+  or receipt copy. It keeps the command identity, actor label and command-retention link.
+- **Retention.** History cleanup and command-result compaction treat a `committed` delete
+  as a final one, so a deleted definition still expires 90 days after deletion
+  ([system completion 19](../specs/spec-system-completion.md#19-unified-retention-and-configuration-history)).
+  This is the second rule relaxed for these two resources: no final fence before physical
+  cleanup. Both workers keep their own `recovery` gate and stay deferred
+  ([worker scope](../specs/spec-worker-scope.md#2-assignment-and-data-lifetime-automation)).
+- **Earlier jobs.** A protected job started before this change, possible only where the
+  gate was turned on by hand, keeps its old path and gate: it blocks a new delete of its
+  resource with `409 deletion_pending`, and its own command answers 503 while the gate is
+  off.
+
+No screen changes and no mock. Original issue IDs and REV numbering are unchanged.
+Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording

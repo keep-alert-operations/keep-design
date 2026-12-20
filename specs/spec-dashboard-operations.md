@@ -240,6 +240,11 @@ Use `dashboards` (UUID, tenant, canonical name/key, revision, created/updated ac
 
 Guard every dashboard create/save/copy/delete and preset delete with one short tenant configuration-reference guard. Acquire it before sorted preset identity rows and then dashboard rows; never acquire tenant coordinator after holding this guard. These operations do not mutate alert/correlation state. Replace the complete panel set atomically, enforce panel uniqueness/layout/threshold validation in the service and relational range checks, update name claims, history, command receipt, collection generation and live outbox together. No persisted dashboard panel can refer to a deleted/cross-tenant preset. Preset deletion rechecks the same live-panel table under this guard and remains blocked while references exist.
 
+**Later user decision — 2026-12-20 (REV-87):** dashboard and preset deletes commit in one
+PostgreSQL transaction under this guard and need no recovery evidence or `recovery` gate.
+A rollback restore of the database brings back dashboards deleted after its restore point.
+See [REV-87](../decisions/design-register.md#rev-87--presets-and-dashboards-delete-without-recovery-evidence-2026-12-20).
+
 **Later user decision — 2026-11-09 (REV-62):** uploaded images live in tenant-scoped,
 immutable `dashboard_images` rows (one per tenant and SHA-256). `dashboard_panels`
 carries a nullable `image_id` with a composite tenant foreign key to them; fit,

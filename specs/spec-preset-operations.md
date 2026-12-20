@@ -102,6 +102,11 @@ Editors may delete an unreferenced preset after an explicit confirmation naming 
 
 Atomically serialize reference creation/replacement and preset deletion using the same authoritative PostgreSQL preset/reference guard. A dashboard write must recheck that the target is active and in its tenant at commit; a delete must recheck both revision and live reference absence. The two operations cannot both succeed with a dangling reference. On deletion, atomically record the tombstone/history/receipt, release the name and emit a durable configuration-change event. Keep retained history separate from active resources; old active URLs return 404. Never cascade-delete panels or dashboards.
 
+**Later user decision — 2026-12-20 (REV-87):** this delete is one PostgreSQL transaction and
+needs no recovery evidence or `recovery` gate (system completion 20 no longer applies to
+presets). A rollback restore of the database brings back presets deleted after its restore
+point. See [REV-87](../decisions/design-register.md#rev-87--presets-and-dashboards-delete-without-recovery-evidence-2026-12-20).
+
 ## 14. Open views, live changes and access changes
 
 For a clean open feed, a newer saved preset revision reloads the definition and reruns results when the view is foreground. A dirty view retains its local definition, identifies its base revision and shows that the shared preset changed; no remote edit overwrites the draft. A late response is accepted only when tenant, view request, effective query context and relevant revision still match. A definition/filter/sort/grouping change starts a new five-minute alert snapshot; pages never mix revisions. Column-only local changes need not restart a snapshot. New arrivals use the existing refresh semantics rather than shifting a traversal mid-page. A grouped view refreshes like a first page while every group shows only its first rows and only the first groups are loaded; after more rows or groups load it keeps its snapshot and offers refresh.
@@ -153,6 +158,11 @@ Current active definitions and their minimal current creator/last-editor metadat
 A retained change event must have its referenced before/after content for its own lifetime. Extend only the records needed by a still-pending command, retained dependency or recovery proof; current dashboard references ordinarily require only the current definition. Purge eligible history/receipts through a daily rechecked job targeting cleanup within 24 hours of eligibility. Expired records with no hold are unavailable to product reads even before physical cleanup. Never purge active definitions based on their age or purge proof while its consumer still needs it.
 
 Retain minimal retired preset UUID/tenant/deletion-revision markers and command replay fences until a separately verified safe compaction protocol permits removal. These contain no CEL, name, actor display text or old response bodies; no safe finite tombstone horizon is assumed. Reconcile protected deletion/replay evidence after rollback restore before serving preset configuration or references so an old backup cannot silently reactivate a deleted preset or retired command. Dedicated teams continue to own backup infrastructure and physical retention; Keep supplies these application recovery requirements. The separate 365-day tenant/access audit does not extend preset content history automatically.
+
+**Later user decision — 2026-12-20 (REV-87):** preset deletion writes no protected
+evidence, so a rollback restore brings back presets deleted after its restore point
+instead of reconciling them. History cleanup treats a committed delete as final. See
+[REV-87](../decisions/design-register.md#rev-87--presets-and-dashboards-delete-without-recovery-evidence-2026-12-20).
 
 ## 19. Caching, availability and bounded work
 
