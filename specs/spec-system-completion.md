@@ -262,6 +262,13 @@ A retained event holds its referenced before/after content for its lifetime. Act
 
 **Current scope (REV-34):** Retention-driven incident purge and history cleanup are deferred; see [worker scope](spec-worker-scope.md#2-assignment-and-data-lifetime-automation). Explicit configuration deletion, protected recovery evidence and rollback-restore rules below remain normative.
 
+**Later user decision — 2026-12-20 (REV-87):** presets and dashboards are deleted in one
+PostgreSQL transaction without a protected intent or final fence, so their deletion needs
+neither the recovery-evidence adapter nor the `recovery` gate, and history cleanup treats
+the committed delete as final. A rollback restore brings back presets and dashboards
+deleted after its restore point. Maintenance windows and correlation rules keep the
+protected deletion below. See [REV-87](../decisions/design-register.md#rev-87--presets-and-dashboards-delete-without-recovery-evidence-2026-12-20).
+
 Generalize the technical baseline's protected intent → authoritative logical retirement → independently protected final fence → bounded physical deletion to incident purge and deletable configuration resources. For presets/dashboards/rules/maintenance, protect the deletion intent before successful logical deletion can erase its last independently recoverable identity; reconcile pending/cancelled intent after races. A remote evidence failure leaves the requested deletion pending/uncommitted with an explicit retry result, never a false successful delete. Configuration deletion does not depend on ES, but does depend on required recovery protection. No name is released before its resource's logical deletion/rename gate succeeds. Operator deletion retains its additional mandatory Grafana gate.
 
 Incident purge rechecks resolved/latest-resolution deadline and pending commands/proof under coordinator/context/incident/alert lock order; it releases no active ownership because only resolved incidents are eligible. Remove incident content and search tokens, remove its own link history, preserve only minimal counterpart provenance in surviving alert history. Never cascade-delete linked alerts or retain a purged incident's title/description through another current projection. Configuration history cleanup similarly preserves required references and minimal identity fences without retaining full expired payloads.

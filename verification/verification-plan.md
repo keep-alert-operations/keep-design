@@ -124,7 +124,7 @@ Also verify mixed firing/resolved Grafana batches, required-field failures, time
 
 ## Presets
 
-Verify implementation against at least: view-versus-edit separation; Global behavior; Unicode name collisions/reuse; transient filters never saved; suppressed/resolved count parity; all permitted sorts/columns and default tie-breaks; invalid/costly queries; stale environment handling; saved versus candidate preview isolation; no-op/retry/expired-receipt behavior; concurrent saves; delete versus panel-reference creation; historical-copy validation; deletion/name reuse without old-link rebinding; retention boundaries/holds; rollback resurrection protection; tenant/revision-bound cursors; late response rejection; role loss with a dirty draft; Elasticsearch/Redis/PostgreSQL outages; and shared count changes without false zero values.
+Verify implementation against at least: view-versus-edit separation; Global behavior; Unicode name collisions/reuse; transient filters never saved; suppressed/resolved count parity; all permitted sorts/columns and default tie-breaks; invalid/costly queries; stale environment handling; saved versus candidate preview isolation; no-op/retry/expired-receipt behavior; concurrent saves; delete versus panel-reference creation; historical-copy validation; deletion/name reuse without old-link rebinding; retention boundaries/holds; rollback resurrection protection (replaced by REV-87: a rollback restore brings back presets deleted after its restore point); tenant/revision-bound cursors; late response rejection; role loss with a dirty draft; Elasticsearch/Redis/PostgreSQL outages; and shared count changes without false zero values.
 
 Grouping (REV-44) also requires: create/replace/no-op/history/conflict and retried-command fingerprints with and without `group_by`; rejected unknown grouping fields; exact per-group totals summing to the total on a multi-shard index; the missing-value group last; Status groups agreeing with the Status quick views; severity, status and most-alerts-first ordering; `too_many_groups` above 1,000 values; group row continuation without duplicates or gaps, and a cursor rejected for another group or query; group-list continuation on the same PIT; the temporary toolbar change with Reset, cleared by a new revision or reopening; Feed grouping carried by Save as preset; unchanged dashboard counts with drill-through to grouped results; and one grouped request plus one quick-count request per invalidation while only first rows are shown.
 
@@ -508,6 +508,23 @@ Production capacity, multi-node failover/rebalance, clock-discontinuity and roll
   pressing All, leaves All on and restores the unrestricted result.
 - The quick-count batch is unchanged: each view's count is the applied filter with that
   view alone, whatever is on.
+
+## Presets and dashboards delete without recovery evidence (REV-87)
+
+- With the `recovery` gate off and no evidence store, an editor deletes an unreferenced
+  preset and a dashboard: 200 with the deletion receipt; the active URL answers 404; the
+  final history revision stays readable; the name can be reused; one activity event and a
+  live hint are committed with it.
+- Reference blocks, stale revisions, repeated and conflicting commands, expired results,
+  lost access and CSRF behave as in [Presets](#presets) and [Dashboards](#dashboards),
+  and a refused delete writes nothing.
+- A protected delete job started before REV-87 blocks a new delete of its resource with
+  `409 deletion_pending` and still resumes through its evidence path.
+- History cleanup and command-result compaction erase a `committed` delete's content after
+  90 days as for any final delete.
+- Maintenance window and correlation rule deletes keep the protected path and its gate.
+- This replaces the Presets item "rollback resurrection protection" for presets and
+  dashboards: a rollback restore brings back those deleted after the restore point.
 
 ## Worker scope correction
 
