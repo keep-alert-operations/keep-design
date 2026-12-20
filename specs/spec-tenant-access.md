@@ -120,6 +120,11 @@ Apply this matrix only where the resource lifecycle already permits the action. 
 
 Viewer table adjustments are temporary in the current view and cannot write a preset or create a private/personal saved preset. [Presets](spec-preset-operations.md) defines explicit shared Save/Save as new, per-tab drafts, retained history and deletion blocked by current dashboard references. [Dashboards](spec-dashboard-operations.md) defines presentation and editing. Existing resource audit visibility and retention are not replaced by the new tenant audit policy.
 
+**Later user decision — 2026-12-20 (REV-88):** current dashboard references no longer
+block a confirmed preset deletion; the delete removes the panels that use the preset
+([presets 13](spec-preset-operations.md#13-deletion-and-reference-races)). Both need the
+same tenant edit role as before. See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
+
 ## 9. Tenant navigation and access loss
 
 List only accessible tenants, placing Global first and other tenants in canonical-name/ID order. Lists and details expose ID, kind, name, revision, creation/update times and the caller's effective role. Admin views additionally expose permission state and verified local-admin vacancy/identity-degradation diagnostics. Global super-admins get the all-tenant administration view.
