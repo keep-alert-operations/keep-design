@@ -495,6 +495,20 @@ Production capacity, multi-node failover/rebalance, clock-discontinuity and roll
 - A temporary grouping change on saved-preset results shows Reset, which returns to
   the saved field.
 
+## Several quick views at once (REV-86)
+
+- On the Feed, saved-preset results and the preset editor preview, Critical, High and
+  Firing pressed in any order send
+  `(applied) && ((severity == "critical") || (severity == "high")) && (display_status == "firing")`,
+  with the three pressed and All not; in Global the severity views are Error, Major
+  and Warning. Adding Assigned to me ANDs its `assignee_id` condition.
+- One view on composes exactly as before REV-86; a saved preset with no view on still
+  uses its saved preview with the observed revision, and nothing is saved.
+- Pressing a view that is on turns only that view off; turning the last one off, or
+  pressing All, leaves All on and restores the unrestricted result.
+- The quick-count batch is unchanged: each view's count is the applied filter with that
+  view alone, whatever is on.
+
 ## Worker scope correction
 
 - End/disable maintenance without another source input: detail, search and cause
