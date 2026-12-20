@@ -84,6 +84,20 @@ Implementation verification must cover these specified outcomes:
 - Verify the backfill sets both fields from each alert's latest applied source event, publishes a non-semantic projection change, skips alerts that already have a provider and is a no-op when rerun.
 - Verify `provider` and `alert_rule_url` in Feed and preset CEL against native evaluation and Elasticsearch, and that the search rebuild adds both fields and their missing flags.
 - Check the browser: alert detail Provider and Alert rule link for Grafana and API alerts; the Provider column and editor field; light and dark themes and narrow width.
+
+### Alert environment (REV-85)
+
+- Verify native v2 `environment`: `production`, `integration`, `stage`, `development` and `test` are accepted; `prod` or `Stage` is rejected with `invalid_enum` and field `environment`; an empty string, null or a number with `invalid_string` and field `environment`; v1 still rejects the field with `invalid_fields`.
+- Verify identity: a delivery without `environment` and one with `production` keep `key_field` and material byte-identical to identity formats 1 and 2, named and unnamed, against digests computed before the change; any other environment uses format 3 with the name or null in tenth place, so the same payload sent as `stage` and as production makes two alerts.
+- Verify the effective environment in API detail, Feed, group and count responses: the sent value, else `production` for v2, else null for v1, including v2 rows written before the change.
+- Verify migration 0075 adds a nullable `alerts.environment` that refuses any value but `integration`, `stage`, `development` or `test`, rewrites no row, and that code from before the change keeps working with the column present; production is stored as null.
+- Verify Grafana v2 maps the `environment` label: `stage` gives stage and an absent label production; `prod`, `Stage` or an empty value refuses that member with `invalid_enum` naming `labels.environment`, and the webhook's other members are still admitted. Grafana v1 ignores the label.
+- Verify `environment` in Feed and preset CEL against native evaluation and Elasticsearch (`environment == "production"` also matches v2 alerts stored before the change; v1 alerts match no value), in sort and in grouping on the Feed and in presets, and that `q` does not match it.
+- Verify rules: a maintenance window with `environment == "stage"` suppresses only stage alerts, and a correlation rule grouped by `[application, environment]` puts stage and production failures in separate incidents. Proof and journal rows recorded before the change keep processing without errors, and the maintenance snapshot of a production alert has no `environment` key and equals its earlier bytes.
+- Verify the search rebuild adds `environment` and `missing_environment`, that an indexer with the new mapping reports `search_mapping_mismatch` on an index without them, and that ingestion deployed after the processor admits non-production alerts end to end.
+- Verify the assistant: alert, incident and selected-alert rows carry `environment` for v2 alerts and none for v1; a search's all-matches breakdown counts each name's environments; preset and rule previews say Environment; the CEL fields its system prompt lists leave `environment` out while its filters accept it; and the names note points to the field. With the configured model, compare the old and new note on the same assistant-learning scenarios, several runs each: no case that passes today drops, and a question whether more than 20 stage and production matches are test alerts, with some production nodes named like `staging-web-2`, is answered from the field and its counts.
+- Check the browser: a v2 alert's detail shows Environment after Site, capitalised, and a v1 alert's none; Environment in preset Columns, Sort and Group by and in the Feed's Group by menu for v2 tenants only, not in Global; group headings read like Stage; View alert leaves `environment` out for a v1 alert and keeps it for a v2 alert; light and dark themes and narrow width.
+
 ## Alert execution and recovery
 
 **Current scope (REV-34):** Retention-purge cases are future qualification while purge is deferred; see [worker scope](../specs/spec-worker-scope.md#2-assignment-and-data-lifetime-automation). Other execution, fault and load cases remain required.
@@ -416,7 +430,7 @@ Verify same-alert multi-condition matches; independent condition windows; no-op 
 
 ### Current alert JSON viewer (REV-28)
 
-Verify View alert is available to readers and editors on alert detail, shows the loaded detail response as formatted JSON without another request/mutation, leaves out the other schema version's source fields (a v1 alert shows no `component`, `site`, `impact`, `runbook_url` or `name`; a v2 alert no `object`), scrolls long payloads on narrow screens, and closes via Close, Escape and backdrop while preserving keyboard focus and readable content in Light and Dark themes.
+Verify View alert is available to readers and editors on alert detail, shows the loaded detail response as formatted JSON without another request/mutation, leaves out the other schema version's source fields (a v1 alert shows no `component`, `site`, `impact`, `runbook_url`, `name` or `environment` (REV-85); a v2 alert no `object`), scrolls long payloads on narrow screens, and closes via Close, Escape and backdrop while preserving keyboard focus and readable content in Light and Dark themes.
 
 ### Bare CEL field identifiers (REV-29)
 
@@ -962,7 +976,8 @@ and what the assistant knows about a user (REV-82).
 43. **Test data only as an impression (REV-79).** Verify that a search, alert, incident or
     selected-alerts result whose alerts' node, application, component or site, or a search
     breakdown's nodes and applications, hold a word such as demo, qa or staging carries the
-    note that Keep doesn't record test data and the quoted names only suggest it; that a
+    note that a v2 alert's environment is recorded in `environment` (REV-85) and the quoted
+    names only suggest more; that a
     word inside another word ("contest"), an alert name ("Ping test failed") and an object
     ("/dev/sda1") add no note; that other results, selected-alerts pages included, are
     unchanged; that a result that fits only without the note keeps its data and loses the
