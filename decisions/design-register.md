@@ -3329,6 +3329,45 @@ such as prod or staging, dashboard panel options beyond what presets give, and c
 existing demo payloads. Original issue IDs and REV numbering are unchanged. Executed
 evidence belongs in delivery.
 
+## REV-86 — Several quick views at once (2026-12-20)
+
+User decisions. The user asked that users be able to select multiple quick filters in the
+Feed and presets (2026-12-20). Asked how several should combine, what each count shows and
+whether a mock was needed, they chose on 2026-12-20
+([alert operations, Product API and screens](../specs/spec-alert-operations.md#product-api-and-screens)):
+
+- **Combining.** Views of one group widen the list and groups narrow it. The severity views
+  (Critical, High, Warning; Error, Major, Warning in Global) join with OR, the status views
+  (Firing, Acknowledged, Resolved) join with OR, Assigned to me is a group of its own, and
+  the groups join with AND onto the applied CEL. Critical with High shows both severities;
+  Critical with Firing shows firing critical alerts. This holds on the Feed, saved-preset
+  results and the preset editor preview. Views stay transient, compose with `q` and Include
+  suppressed, and are never saved.
+- **Counts.** Each view's count stays its own, the applied filter with that view alone, so
+  the numbers don't move as views are pressed and the quick-count batch is unchanged. The
+  result total shows the combined filter.
+- **No mock.** The bar looks as before; several views can show the selected pill at once.
+
+Assistant-selected details:
+
+- **Pressing.** A view that is off turns on beside the others, and pressing a view that is
+  on turns only that view off. All is on exactly when no other view is, and pressing All
+  turns every view off. This extends REV-45's toggle, which returned to All because only
+  one view could be on.
+- **CEL.** The composed filter follows bar order whatever order the views were pressed in,
+  for example
+  `(applied) && ((severity == "critical") || (severity == "high")) && (display_status == "firing")`.
+  One view on composes exactly as before, `(applied) && (view)`. A saved preset with no
+  view on still uses its saved preview with the observed revision; any view on uses the
+  transient candidate preview, as a single view did.
+- **Wording.** The assistant's Feed label lists the views that are on, such as
+  "Feed · Critical, Firing". An empty preset result with more than one view on reads
+  "Nothing in these quick views right now."
+
+Left out: a count of the combined selection on the bar, saving quick views into a preset,
+and quick views on dashboards. Original issue IDs and REV numbering are unchanged.
+Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording
