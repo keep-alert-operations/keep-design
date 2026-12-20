@@ -84,6 +84,12 @@ Use command identity scoped to tenant, acting principal, operation and target (t
 
 A concurrent edit gives `409 revision_conflict` with the latest readable revision and changed-field summary. Keep the local draft and offer comparison, reload/discard, or Save as new. Do not automatically merge or overwrite another editor's work. A deliberate later save uses the newly reviewed current revision. A reference change during deletion follows decision 13 and cannot be bypassed with a retry.
 
+**Later user decision — 2026-12-20 (REV-88):** a delete may carry
+`If-References-Match` with the reference revision the editor confirmed. A changed reference
+set answers `409 references_changed` and writes nothing, and a retry can't bypass it. The
+same command id with another reference revision answers `409 idempotency_conflict`. The header joins the command fingerprint only
+when present. See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
+
 ## 11. Revision history and reuse
 
 Record immutable created/updated/deleted events with command identity, revision, actor/display snapshot, recorded UTC time, changed fields and the retained before/after definition references. Show revisions and side-by-side field/query changes to tenant readers; do not put ordinary preset content into the admin-only tenant access audit.
@@ -96,6 +102,11 @@ Dashboard panels reference the immutable preset UUID in the same tenant and exec
 
 A saved CEL change causes all referencing panels to request counts for the new revision. Rename updates the referenced preset label; any separately configured panel title remains the dashboard's concern. Sort/column changes do not change which alerts a panel counts. Show count provenance by preset revision and search freshness. During replacement, either show a clearly marked previous value with its old revision/time or show loading/unavailable; never display an old-query count as current or flash zero on failure. No implicit query copy or silent reference removal is permitted.
 
+**Later user decision — 2026-12-20 (REV-88):** deleting a preset removes the panels that
+reference it, after a confirmation that lists each dashboard and its panels (decision 13).
+This removal is explicit and confirmed, so it replaces "no silent reference removal" for
+deletion; an implicit query copy is still not permitted. See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
+
 ## 13. Deletion and reference races
 
 Editors may delete an unreferenced preset after an explicit confirmation naming it. Block deletion while any current dashboard panel references it, returning `409 preset_in_use` and an authorized reference count/link to the paginated references view. An editor removes/replaces those panel references through dashboard editing first. Historical dashboard references are minimal provenance, not live blockers, and must not resurrect deleted preset content. Open feed tabs are not persistent reference blockers.
@@ -107,11 +118,29 @@ needs no recovery evidence or `recovery` gate (system completion 20 no longer ap
 presets). A rollback restore of the database brings back presets deleted after its restore
 point. See [REV-87](../decisions/design-register.md#rev-87--presets-and-dashboards-delete-without-recovery-evidence-2026-12-20).
 
+**Later user decision — 2026-12-20 (REV-88):** an editor may delete a preset that current
+dashboard panels reference. The confirmation modal lists each dashboard (its link opens in
+a new tab) and its panels, and the button reads "Delete preset and N panels". The delete
+sends `If-References-Match` with the confirmed `reference_revision`. Under the
+configuration guard, one PostgreSQL transaction checks that the reference set still matches
+(otherwise `409 references_changed`, nothing written), deletes the preset and removes
+exactly its count, table and incident count panels from every dashboard. Each affected
+dashboard keeps its other panels unchanged (not re-validated, positions kept), gets
+revision+1, a history snapshot and an `updated` activity by the deleting user with
+`changed_fields` `["panels"]` and the delete's command id. This replaces the block above
+and "Never cascade-delete panels" for these panels; dashboards are never deleted. Without
+the header, a referenced preset still answers `409 preset_in_use`. An old dashboard revision
+can't be restored while the preset is gone; recovery is Save as new from the preset's
+history, then re-adding the panels. See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
+
 ## 14. Open views, live changes and access changes
 
 For a clean open feed, a newer saved preset revision reloads the definition and reruns results when the view is foreground. A dirty view retains its local definition, identifies its base revision and shows that the shared preset changed; no remote edit overwrites the draft. A late response is accepted only when tenant, view request, effective query context and relevant revision still match. A definition/filter/sort/grouping change starts a new five-minute alert snapshot; pages never mix revisions. Column-only local changes need not restart a snapshot. New arrivals use the existing refresh semantics rather than shifting a traversal mid-page. A grouped view refreshes like a first page while every group shows only its first rows and only the first groups are loaded; after more rows or groups load it keeps its snapshot and offers refresh.
 
 If an unreferenced preset is deleted while open, show Deleted and stop treating the view as a saved preset. While tenant read access remains valid, its in-memory definition may continue as a clearly labeled unsaved feed and editors may Save as new. Full tenant access loss clears it; reduction to view removes persistent actions while retaining allowed temporary exploration. Apply server authorization to every read, count, preview, history/reference page and mutation, including commit-time mutation guards. Identity outages retain the previously selected last-known-data authorization behavior; this does not authorize stale preset configuration.
+
+**Later user decision — 2026-12-20 (REV-88):** a preset that dashboard panels used can now be
+deleted too; an open view of it behaves as above for an unreferenced preset. See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
 
 Configuration invalidations are hints backed by committed PostgreSQL revisions/outbox records. The saving user's authoritative response applies immediately. Other foreground views refetch when notified and after reconnect/refocus; losing live delivery must show the selected stale/disconnected state. Technical supplement 4/18–21 defines relative-time refresh, SSE/Redis transport, durable generation reconciliation, reconnect/fallback behavior and observation contracts.
 
@@ -143,11 +172,26 @@ Create/update JSON uses `command_id` and update additionally uses `expected_revi
 
 History cursors fix an upper recording watermark, expire after 15 minutes and reapply authorization/retention on every page; new changes do not reshuffle an existing traversal. References and history disclose nothing across tenant boundaries.
 
+**Later user decision — 2026-12-20 (REV-88):** `DELETE /presets/{id}` also accepts an
+optional `If-References-Match: "<reference_revision>"` header with the value the
+references route returns in `meta.reference_revision`. With it, a referenced preset is
+deleted together with its panels, and the receipt adds `removed_panels` (a string count)
+and `dashboards` (`[{id, revision}]`); a changed set answers `409 references_changed` with
+`reference_count`, `reference_revision` and the references link. `GET
+/presets/{id}/references` rows also carry `panel_title` (the custom title or null) and
+`panel_type`; totals, paging and `reference_revision` are unchanged. See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
+
 ## 17. Errors and user recovery
 
 Use the existing status distinctions: 400 malformed JSON/parameters; 401 absent/expired session; 403 a visible tenant resource with a forbidden action; 404 inaccessible/cross-tenant/nonexistent active resource or expired history; 409 name, revision, reference, cursor or idempotency conflict; 413 oversized body; 422 invalid definition; and the existing 429/503 capacity/dependency contracts. A well-formed validation request returns 200 with `valid=false` and structured diagnostics for an invalid candidate; save/preview returns 422 for that invalid definition. Include a stable code, message, relevant field/source span and request ID; omit inaccessible resource identities.
 
 Keep a failed save's draft. Explain name conflicts and reference blockers beside the action that failed. For an uncertain mutation outcome, retry with the same command ID and body, then read the authoritative resource; never manufacture another create/save command automatically. Search failure does not imply save failure. Do not report a successful deletion until its PostgreSQL transaction commits.
+
+**Later user decision — 2026-12-20 (REV-88):** dashboard references no longer block a
+confirmed delete. The modal shows a changed reference list as a warning, reloads it and
+marks new panels New; a failed references check keeps Delete off with Try again; an unknown
+outcome keeps the modal open with Retry, which resends the same command. After success the
+presets list says "Deleted “X” and removed N panels from A and B." See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
 
 ## 18. Retention, purge and recovery
 

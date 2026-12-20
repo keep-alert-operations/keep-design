@@ -253,6 +253,18 @@ the configuration-reference guard after preset rows and before dashboard rows, a
 mark them used. Uploads take the same guard, enforce the tenant quota and delete up
 to 50 never-used uploads older than 24 hours. Used images stay while history does.
 
+**Later user decision — 2026-12-20 (REV-88):** preset deletion is no longer blocked by
+references when the delete carries a matching `If-References-Match` (presets 13). Under
+this guard it locks the preset, then the affected dashboards by id, and in the same
+transaction deletes exactly the `dashboard_panels` rows that reference the preset. The
+other panels are not re-validated or rewritten and keep their positions; the view settles
+them upward. Each affected dashboard gets revision+1, a `dashboard_revisions` snapshot and
+an `updated` activity by the deleting user with `changed_fields` `["panels"]` and the
+delete's command id, plus the usual collection generation and live hint. No dashboard is
+deleted and no new cause text or migration is added. A save based on an older revision
+that still holds a removed panel answers `409 revision_conflict` instead of 404; a save to
+a deleted dashboard stays 404. See [REV-88](../decisions/design-register.md#rev-88--deleting-a-preset-removes-the-panels-that-use-it-2026-12-20).
+
 ## 14. APIs
 
 All paths use `/api/tenants/{tenant_id}`. Bodies have the common 64 KiB raw limit plus decoded field/panel limits. Return strong revision ETags.

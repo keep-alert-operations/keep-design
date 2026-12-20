@@ -3411,6 +3411,58 @@ Assistant-selected details:
 No screen changes and no mock. Original issue IDs and REV numbering are unchanged.
 Executed evidence belongs in delivery.
 
+## REV-88 — Deleting a preset removes the panels that use it (2026-12-20)
+
+User decision. The user reported that a preset used in a dashboard could not be deleted
+and asked to change that (2026-12-20). Before, a used preset answered `409 preset_in_use`
+until an editor removed its panels by hand
+([presets 13](../specs/spec-preset-operations.md#13-deletion-and-reference-races)). The
+user chose on 2026-12-20, and approved the
+[mock](https://claude.ai/artifact/1CYm1m6LPw3Uopdw1gDawd) the same day:
+
+- **Delete with its panels.** Deleting a used preset is allowed. A confirmation modal lists
+  each dashboard that uses the preset and its panels. On confirm, one PostgreSQL
+  transaction deletes the preset and removes exactly the panels that reference it (count,
+  table and incident count panels) from every dashboard. Dashboards themselves are never
+  deleted.
+- **The modal.** It opens at once while it checks the references, with Delete off. A used
+  preset shows the list and the button "Delete preset and N panels". An unused preset
+  shows today's dialog without the sentence about dashboards. If the list changed, a
+  warning shows, the list reloads and new panels are marked New. If the check failed,
+  Delete stays off and Try again shows. An unknown outcome offers Retry with the same
+  command. Afterwards the presets list says "Deleted “X” and removed N panels from A and
+  B." Dashboard links open in a new tab.
+
+Assistant-selected details:
+
+- **Precondition.** The client sends `If-References-Match: "<reference_revision>"`, the
+  hash `GET /presets/{id}/references` already returns in `meta.reference_revision`. If it
+  differs from the current set under the configuration guard, the delete answers
+  `409 references_changed` with `reference_count`, `reference_revision` and the references
+  link, and writes nothing. Without the header a used preset still answers
+  `409 preset_in_use` as before. The header joins the command fingerprint only when
+  present, so commands from before this change still match their retries.
+- **Each affected dashboard.** Its other panels are untouched: not re-validated, positions
+  kept (the view settles them upward). It gets revision+1, a history snapshot and an
+  `updated` activity by the deleting user with `changed_fields` `["panels"]` and the
+  delete's command id. There is no new history cause text and no migration.
+- **Results.** The receipt adds `removed_panels` (a string count) and `dashboards`
+  (`[{id, revision}]`). References rows add `panel_title` (the custom title or null) and
+  `panel_type`.
+- **Stale saves.** A dashboard save based on an older revision whose referenced preset was
+  deleted answers `409 revision_conflict` instead of 404. A save to a deleted dashboard
+  stays 404.
+- **No undelete.** An old dashboard revision can't be restored while the preset is gone.
+  Recovery is Save as new from the preset's history, then re-adding the panels.
+
+This supersedes, for presets: "No implicit query copy or silent reference removal"
+([presets 12](../specs/spec-preset-operations.md#12-dashboard-references-and-saved-edits);
+removal is now explicit and confirmed), the block and "Never cascade-delete panels or
+dashboards" in presets 13 (panels only; dashboards are never deleted), and "Preset
+deletion … remains blocked while references exist"
+([dashboards 13](../specs/spec-dashboard-operations.md#13-storage-and-reference-transactions)).
+Original issue IDs and REV numbering are unchanged. Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording
