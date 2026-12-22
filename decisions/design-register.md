@@ -3517,9 +3517,10 @@ Assistant-selected details:
   the internal API address, to responses it forwards this way. It names a host that
   browsers can't reach and holds no credential. It doesn't appear where the cluster
   routes `/api` and `/auth` straight to the API.
-- **A missing `KEEP_BACKEND_URL`** leaves `/api` and `/auth` unrouted (404), as before. A
-  value that isn't a plain HTTP or HTTPS address, or that contains credentials, answers
-  500 and logs the setting's name, never its value.
+- **A missing `KEEP_BACKEND_URL`** makes `/api` and `/auth` answer 404. Before, the
+  workspace page answered them with 200 and HTML, which hid the missing address. A value
+  that isn't a plain HTTP or HTTPS address, or that contains credentials, answers 500 and
+  logs the setting's name, never its value.
 
 This changes the 60-second evidence bound
 ([Kafka alert pipeline 5](../specs/spec-kafka-alert-pipeline.md#5-utc-maintenance-and-bounded-inline-effects)),
