@@ -3463,6 +3463,73 @@ deletion … remains blocked while references exist"
 ([dashboards 13](../specs/spec-dashboard-operations.md#13-storage-and-reference-transactions)).
 Original issue IDs and REV numbering are unchanged. Executed evidence belongs in delivery.
 
+## REV-89 — Running on the company's infrastructure (2026-12-22)
+
+User decision. A colleague ran a copy of the repositories on the company's
+infrastructure and wrote down what had to change for it to work there. The user asked
+to bring those changes into this codebase and decided on 2026-12-22:
+
+- **Elasticsearch 8.** Services use the 8.x Python client, because the company runs
+  Elasticsearch 8. A 9.x client is refused by an 8.x server; an 8.x client works with
+  both.
+- **Search certificate checks can be turned off.** `KEEP_ELASTICSEARCH_VERIFY_CERTS`
+  (default `true`) set to `false` connects to Elasticsearch over HTTPS without checking
+  its certificate.
+- **Package versions the company's mirror carries,** and any Poetry from 2.3.1 up to,
+  not including, 2.4.
+- **Compile limit.** A CEL compile may take 1 second on Linux and 3 seconds on Windows.
+- **Not adopted:** internal wheels in place of pinned Git dependencies.
+
+The user approved the plan with these further changes, and accepted the backend address
+in a response header, the same day:
+
+- **Kafka without encryption.** `SASL_PLAINTEXT` is allowed in every environment. It
+  needs a mechanism, user name and password, and refuses a CA or client certificate.
+  `PLAINTEXT` without sign-in stays limited to development.
+- **Elasticsearch user name and password,** as an alternative to an API key or client
+  certificate. HTTPS stays required.
+- **Company CA for ADAPI.** `KEEP_ADAPI_CA_FILE` names a CA file. ADAPI's certificate is
+  always checked.
+- **Clock evidence is trusted for 120 seconds,** in the services and in the Kong plugin,
+  instead of 60. In the company's cluster Kubernetes took about 71 seconds to refresh
+  the mounted evidence file. The one-second offset and one-second future bounds are
+  unchanged.
+- **One frontend image for every environment.** The frontend reads
+  `KEEP_BACKEND_URL` when it runs, not when its image is built.
+
+Assistant-selected details:
+
+- **What the two weaker modes expose.** `SASL_PLAINTEXT` sends alert data, and with the
+  `PLAIN` mechanism the password, readable on the network path. Without certificate
+  checks, anyone on the path can pose as Elasticsearch and read the credentials and
+  alert data. Both are for networks the deployment already trusts; a CA file is the
+  better answer when the certificate comes from a company CA.
+- **Refused combinations.** Elasticsearch takes one kind of credential: an API key or a
+  user name with a password. Turning certificate checks off is refused together with a
+  CA file, which would be ignored, and with a client certificate, which the client
+  library silently leaves out in that mode.
+- **An unusable ADAPI CA file** (missing, unreadable or not a certificate) counts as
+  incomplete directory settings: sign-in answers `503`, people pickers list saved
+  people, and the daily refresh fails with its recorded error. The API keeps running.
+- **Compile limit setting.** `KEEP_CEL_COMPILE_TIMEOUT_SECONDS` overrides the limit,
+  from 0.5 to 10 seconds. Another value stops the service at startup.
+- **Backend address in a response header.** Next.js adds `x-middleware-rewrite`, with
+  the internal API address, to responses it forwards this way. It names a host that
+  browsers can't reach and holds no credential. It doesn't appear where the cluster
+  routes `/api` and `/auth` straight to the API.
+- **A missing `KEEP_BACKEND_URL`** leaves `/api` and `/auth` unrouted (404), as before. A
+  value that isn't a plain HTTP or HTTPS address, or that contains credentials, answers
+  500 and logs the setting's name, never its value.
+
+This changes the 60-second evidence bound
+([Kafka alert pipeline 5](../specs/spec-kafka-alert-pipeline.md#5-utc-maintenance-and-bounded-inline-effects)),
+the fixed one-second compile limit
+([alert history technical 5](../specs/spec-alert-history-technical.md#5-limits-cost-and-failure-handling))
+and the certificate rule for Elasticsearch only
+([system completion 21](../specs/spec-system-completion.md#21-application-security-and-secret-boundaries)).
+No stored data, event format, HTTP contract or index changes. Original issue IDs and REV
+numbering are unchanged. Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording
