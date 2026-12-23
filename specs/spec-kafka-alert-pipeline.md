@@ -196,12 +196,17 @@ order proves state chains and never resolves cross-clock UTC ties.
 
 **Assistant-selected clock-health contract:** the deployment must provide host clock
 health for ingress, workers, PostgreSQL and Kong; absolute offset over one second,
-an unavailable clock-health observation older than 60 seconds, or a backward decision
+an unavailable clock-health observation older than 120 seconds, or a backward decision
 clock fences temporal actions on the affected workload. Preserve timestamps while
 blocked. These are application thresholds to qualify, not infrastructure guarantees.
 Even healthy clocks leave near-boundary uncertainty of the combined clock error;
 UTC timestamps do not prove exact cross-service order. Kafka lag alone is not a
 clock-health failure.
+
+**Later user decision — 2026-12-22 (REV-89):** the observation age bound is 120 seconds,
+raised from 60, for the services and the Kong plugin alike. Kafka connections may use
+`SASL_PLAINTEXT` in every environment; `PLAINTEXT` stays limited to development
+([decision](../decisions/design-register.md#rev-89--running-on-the-companys-infrastructure-2026-12-22)).
 
 **Assistant-selected receipt lead (2026-10-19):** no source is applied before the
 tenant decision clock reaches its receipt, so a later control boundary cannot precede
