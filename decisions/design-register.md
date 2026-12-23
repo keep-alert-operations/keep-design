@@ -3570,9 +3570,9 @@ Assistant-selected details, approved with the plan on 2026-12-23:
   history says it moved to another incident.
 - **A conflict while creating** keeps what the user typed. The dialog reads the alert
   again and shows its current incident, and the button changes with it. Nothing is sent
-  again until the user presses the button.
+  again until the user presses the button. If that read fails, Try again repeats it.
 - **The prefilled title is a valid title.** Control characters and line separators become
-  spaces, and a longer text is cut to 199 code points plus an ellipsis.
+  spaces, and a text too long for the Title field is cut to fit, ending in an ellipsis.
 - **Closing the dialog** drops the typed values, as in the other dialogs. Switching
   between the two choices keeps them.
 
