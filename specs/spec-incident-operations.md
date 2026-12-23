@@ -52,9 +52,13 @@ Link changes are allowed only on active (`open`/`investigating`) incidents; reop
 
 Linking also starts from the alert (REV-48): the alert page and the Feed and preset row ⋯ menus offer Link to incident, which chooses one active incident for that alert. When another active incident owns the alert, that action is an explicit Move under section 6, never an implicit one. See the [register](../decisions/design-register.md#rev-48--link-an-alert-to-an-incident-from-the-alert-2026-10-28).
 
+**Later user decision — 2026-12-23 (REV-90):** the same action can create the incident. The dialog offers Existing incident and New incident; New incident takes a title (starting as the alert's name), an optional description and an explicit severity with none preselected, and creates the incident with the alert linked under section 1. When another active incident owns the alert, creating is an explicit Move under section 6. A conflict keeps the typed values, and the dialog shows the alert's current incident before the user tries again. See the [register](../decisions/design-register.md#rev-90--link-an-alert-to-a-new-incident-2026-12-23).
+
 ### 6. Explicit moves and selections (I3)
 
 Offer an explicit Move action between two active incidents in the same tenant. Validate both incidents and all selected alerts, then transfer ownership atomically: end source membership, establish the unlink boundary, and add destination membership without an intermediate unowned state visible to other transactions. Manual destination attachment is allowed despite that automatic-reentry boundary. No implicit move occurs during ordinary Link. A multi-alert link/unlink/move request is all-or-nothing, with at most 100 distinct alerts per request, including initial manual-creation selection; reject duplicates in the submitted selection. This limit does not cap automatic correlation additions, which retain the agreed all-eligible-alert policy. On conflict, identify conflicting alerts and their accessible active incidents and change nothing. Limit this initial bulk support to alert membership; mass incident status/assignment changes are not included.
+
+**Move to a new incident (REV-90).** An explicit Move may create its destination. The new incident and the transfer of all selected alerts from one active source incident commit together or not at all, so a conflict leaves no empty incident and no changed ownership. The source's expected revision is required. The new incident records its creation with the source incident's ID, and the source records the move. Creation under section 1 still never takes an alert from another active incident.
 
 ### 7. Linked-alert presentation (I3, I5)
 
@@ -145,7 +149,7 @@ The correlation supplement selects the common tenant coordinator, lock order and
 
 ### 18. Command and conflict contract (I2–I5, U5)
 
-Require an expected incident revision on mutations to an existing incident (both incident revisions for Move) and a command idempotency key for creation/mutations. Scope each key by tenant, actor or system producer, and operation; reauthorize retries before returning a saved result. Keep successful command identity/result with incident activity through its retention lifetime; a matching retry returns the prior outcome without a new activity timestamp, and reusing a key with different content conflicts.
+Require an expected incident revision on mutations to an existing incident (both incident revisions for Move, and the source's for a Move to a new incident) and a command idempotency key for creation/mutations. Scope each key by tenant, actor or system producer, and operation; reauthorize retries before returning a saved result. Keep successful command identity/result with incident activity through its retention lifetime; a matching retry returns the prior outcome without a new activity timestamp, and reusing a key with different content conflicts.
 
 A stale revision, invalid lifecycle/link target, or ownership conflict returns HTTP 409 with a machine-readable reason and authorized current version/conflict references; the operation is atomic and changes nothing. Invalid fields/selection limits return 422. Inaccessible or cross-tenant resources return 404; a visible resource with insufficient write permission returns 403. A successful creation returns 201 and its authoritative representation; other successful commands return 200, including no-ops.
 
