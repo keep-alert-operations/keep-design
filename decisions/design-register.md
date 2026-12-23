@@ -3537,6 +3537,50 @@ and the certificate rule for Elasticsearch only
 No stored data, event format, HTTP contract or index changes. Original issue IDs and REV
 numbering are unchanged. Executed evidence belongs in delivery.
 
+## REV-90 — Link an alert to a new incident (2026-12-23)
+
+User decision. Link to incident (REV-48) only offered existing incidents. The user asked
+to be able to link an alert to a new incident from the same place, and approved the
+[mock](https://claude.ai/artifact/NnAci9NysY25p959bG3JCR) on 2026-12-23:
+
+- **Two choices in the dialog.** Link to incident opens on Existing incident, today's
+  list. New incident shows a short form with the New incident page's fields: title,
+  optional description and severity. An empty or no-match list also offers New incident.
+- **Prefilled title, empty severity.** The title starts as the alert's name, or its
+  message for an alert without a name, and can be changed. Severity is never preselected,
+  because it can't change later; the alert's own severity is shown beside it as a hint.
+- **Create and link** creates the incident with the alert linked. When another active
+  incident owns the alert, the dialog names that incident and the button is Create and
+  move.
+- **The user stays on the page.** The row's Incident chip or the alert page's incident
+  card opens the new incident. The action is for one alert, and users with view access
+  don't see it.
+
+Assistant-selected details, approved with the plan on 2026-12-23:
+
+- **A separate move operation.** `POST /incidents/move-to-new` creates the incident and
+  moves the alerts from their owning incident in one transaction, or changes nothing. It
+  takes the create fields with 1–100 alerts, the source incident and its expected
+  revision, and returns 201 with both incidents. `POST /incidents` is unchanged and still
+  answers `409 ownership_conflict` for an alert another active incident owns, so a create
+  never takes an alert implicitly. Its request bodies and stored retry fingerprints stay
+  as they were.
+- **History.** The new incident records `created` with the source incident's ID in the
+  evidence. The source records `move`, as in a move between two incidents. The alert's
+  history says it moved to another incident.
+- **A conflict while creating** keeps what the user typed. The dialog reads the alert
+  again and shows its current incident, and the button changes with it. Nothing is sent
+  again until the user presses the button. If that read fails, Try again repeats it.
+- **The prefilled title is a valid title.** Control characters and line separators become
+  spaces, and a text too long for the Title field is cut to fit, ending in an ellipsis.
+- **Closing the dialog** drops the typed values, as in the other dialogs. Switching
+  between the two choices keeps them.
+
+This extends [incident operations 5, 6 and 18](../specs/spec-incident-operations.md#5-linking-and-unlinking-i3)
+and [system completion 10](../specs/spec-system-completion.md#10-incident-routes-and-aggregate-contracts).
+No stored data, event or index changes. Original issue IDs and REV numbering are unchanged.
+Executed evidence belongs in delivery.
+
 ## Context catalog: current skill names and plan files — 2026-11-16
 
 The user reviewed the workspace agent guidance and asked to drop the Codex wording
