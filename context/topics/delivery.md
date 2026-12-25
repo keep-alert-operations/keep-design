@@ -57,6 +57,9 @@ Include each source's preamble and scope corrections, plus the selected sections
   - [Consequential decisions and release state](../../../keep-delivery/status/implementation-status.md#consequential-decisions-and-release-state)
 - [release-artifacts](../../../keep-delivery/docs/runbooks/release-artifacts.md) — implementation; preamble required.
   - Read the full source.
+- [openshift-runbook](../../../keep-delivery/docs/runbooks/openshift.md) — instruction; preamble required.
+  - [Order of operations](../../../keep-delivery/docs/runbooks/openshift.md#order-of-operations)
+  - [Parameters and mounted configuration](../../../keep-delivery/docs/runbooks/openshift.md#parameters-and-mounted-configuration)
 - [load-testing-runbook](../../../keep-delivery/docs/runbooks/openshift-load-testing.md) — instruction; preamble required.
   - [1. Files to take into the network](../../../keep-delivery/docs/runbooks/openshift-load-testing.md#1-files-to-take-into-the-network)
   - [2. Topology and prerequisites](../../../keep-delivery/docs/runbooks/openshift-load-testing.md#2-topology-and-prerequisites)

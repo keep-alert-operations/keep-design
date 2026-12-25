@@ -1067,6 +1067,19 @@
       ],
       "include_preamble": true
     },
+    "openshift-runbook": {
+      "path": "keep-delivery/docs/runbooks/openshift.md",
+      "authority": "instruction",
+      "sections": [
+        "Order of operations",
+        "Parameters and mounted configuration"
+      ],
+      "intents": [
+        "change",
+        "operate"
+      ],
+      "include_preamble": true
+    },
     "load-testing-runbook": {
       "path": "keep-delivery/docs/runbooks/openshift-load-testing.md",
       "authority": "instruction",
@@ -2919,6 +2932,7 @@
         "delivery-readiness",
         "implementation-checkpoint",
         "release-artifacts",
+        "openshift-runbook",
         "load-testing-runbook",
         "verify-system",
         "policy-delivery"

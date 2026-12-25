@@ -958,6 +958,7 @@
       ],
       "must_exclude_topics": [],
       "must_include_sources": [
+        "openshift-runbook",
         "policy-delivery"
       ],
       "expect_intent": "operate"
