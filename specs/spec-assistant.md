@@ -51,6 +51,11 @@ them for good. Until then Keep never deleted a chat. The user approved the
 Later the same decision (2026-12-17): the assistant names a new chat, instead of the chat
 being called by its first message, and the open chat shows its name at the top.
 
+**Later user decision — 2026-12-25 (REV-79).** Try again after a failed answer replaces the
+failed message instead of adding the same message below it. Section 4 carries the rule;
+assistant-selected details are at the end of REV-79 in the
+[design register](../decisions/design-register.md#rev-79--keep-assistant-2026-12-07).
+
 ## 1. Scope and roles (A4, A5; REV-79)
 
 The assistant is a side panel in every tenant workspace, Global included. It answers
@@ -246,11 +251,24 @@ away, the turn is cancelled and whatever finished is kept.
 - One running turn per user (409 `assistant_turn_running`); at most 8 concurrent turns
   per Product API process, waiting at most 3 seconds for a slot (429 `assistant_busy`,
   Retry-After 10).
-- A message is 1–4,000 characters. Try again after a failed turn sends the same text
-  as a new message with a new `command_id`; the failed turn stays in the chat. It sends
-  the screen context the message was first sent with, selected alerts included, although
-  the screen changed since (REV-80). The model sees the chat's last 20 messages, the
+- A message is 1–4,000 characters. The model sees the chat's last 20 messages, the
   screen context and the tool results of this turn.
+- **Try again replaces the failed attempt (2026-12-25).** Try again after a failed turn
+  sends the same text with a new `command_id` and names the failed message
+  (`replaces_message_id`, section 5). In the transaction that stores the new message,
+  keep-api hides the failed one and the partial reply its turn kept: the chat, also when it
+  is reopened, and the model hold the message once, at the end of the chat. It sends the
+  screen context the message was first sent with, selected alerts included, although the
+  screen changed since (REV-80). While the retry isn't stored, because the assistant is busy
+  for example, the first attempt stays with the newest error, and Try again still replaces
+  it. If the user stops the retry before it is stored, the first attempt stays without Try
+  again, like any stopped message. Typing the same text again adds a message.
+  - **Work is never hidden.** A turn that answered or prepared a change, one still marked
+    running and a message of another chat stay, and the retry is added after them. A turn
+    can finish on the server although the panel saw its connection break, and one is still
+    marked running after the Product API restarted in the middle of it.
+  - **Hidden, not deleted.** The hidden attempt goes with its chat. Until then only the
+    review service reads it (section 14), because it shows what went wrong.
 - The selection is read once, when the message is stored (REV-80). A later change of the
   selection doesn't affect a running turn or its card. The model is told how many alerts
   are selected, never their IDs. For all of them it passes `alert_ids: ["selected"]` to a
@@ -306,7 +324,7 @@ outcome, and a changed body with the same `command_id` is 409 `idempotency_confl
 | `GET /chats/{chat_id}` | — | `{id, title, created_at, updated_at, messages: Message[], proposals: Proposal[]}`. 404 for another user's chat or one older than 30 days. |
 | `POST /chats/{chat_id}/rename` (REV-84) | `{command_id, title}` | `{id, state: "renamed"}`. Control characters are removed and runs of spaces become one; a name that is then empty or longer than 60 characters is 422. |
 | `POST /chats/{chat_id}/delete` (REV-84) | `{command_id}` | `{id, state: "deleted"}` (section 9). 409 `assistant_change_running` while a change of the chat is being applied. |
-| `POST /chats/{chat_id}/messages` | `{command_id, text, context}` | `text/event-stream` (below). Errors before the stream starts are JSON. |
+| `POST /chats/{chat_id}/messages` | `{command_id, text, context, replaces_message_id?}` | `text/event-stream` (below). Errors before the stream starts are JSON. `replaces_message_id` (2026-12-25) is the message Try again replaces (section 4); one that can't be replaced changes nothing. |
 | `POST /proposals/{id}/approve` | `{command_id, edits?: [{index, text?, severity?}], selected_alert_ids?}` | `Proposal` with item results. Route budget 60 s. `meta.alert_revisions` (REV-80) maps the alerts in `selected_alert_ids` and the alerts the card's items target to their current revisions, as far as the user can read them; it is left out when there are none. |
 | `POST /proposals/{id}/cancel` | `{command_id}` | `Proposal` (`cancelled`). |
 | `POST /proposals/{id}/prepare-again` | `{command_id}` | `{message, proposal, cancelled_proposal_ids?}`: a new assistant message holding a new pending proposal built from the same operations against current state. `cancelled_proposal_ids` (REV-81) names the waiting proposals it replaced (section 6), left out when there are none. |
@@ -334,12 +352,16 @@ still replays. On approve the list is not part of the command: the revisions are
 from PostgreSQL after the items ran, and again for every replayed answer, and they are
 stored neither in the receipt nor in the proposal.
 
+A missing or null `replaces_message_id` leaves the command's fingerprint as it was before
+2026-12-25. An older keep-api answers 422 to the field, so it is deployed before the
+frontend.
+
 **Stream events.** Each event is `event: <name>` with a JSON `data:` line; a comment
 line `: ping` is sent every 15 seconds.
 
 | Event | Data |
 |---|---|
-| `turn` | `{user_message: Message, cancelled_proposal_ids?: [id]}`, first, after the message is stored. `cancelled_proposal_ids` (REV-81) names the waiting proposals this message cancelled (section 6) and is left out when there are none; IDs only, so the event stays small whatever the cards' size. When even the IDs would take the event over 60 KiB, it carries `cancelled_proposals_truncated: true` instead and the client reads the chat after the turn. |
+| `turn` | `{user_message: Message, replaced_message_ids?: [id], cancelled_proposal_ids?: [id]}`, first, after the message is stored. `replaced_message_ids` (2026-12-25) names the hidden messages of the attempt this one replaced (section 4), left out when there are none; a replayed turn carries them too. `cancelled_proposal_ids` (REV-81) names the waiting proposals this message cancelled (section 6) and is left out when there are none; IDs only, so the event stays small whatever the cards' size. When even the IDs would take the event over 60 KiB, it carries `cancelled_proposals_truncated: true` instead and the client reads the chat after the turn. |
 | `step` | `{id, state: "running" \| "done" \| "failed", label, detail?, detail_kind?: "cel" \| "text" \| "memory"}`. `memory` (REV-82) marks the "Used what I know" step; the panel shows its detail as a link to what the assistant knows. |
 | `message` | `{message: Message}`, the stored assistant message |
 | `proposal` | `{proposal: Proposal, cancelled_proposal_ids?: [id]}`; when the event would exceed 60 KiB it is `{proposal_id, truncated: true, cancelled_proposal_ids?}` and the client reads the chat (`GET /chats/{chat_id}`). `cancelled_proposal_ids` (REV-81) names the waiting proposals this card replaced (section 6), left out when there are none; a replayed turn carries them too. |
@@ -579,7 +601,7 @@ activity. Every history timeline shows "via assistant" beside the actor.
 
 | Situation | Behavior |
 |---|---|
-| Model endpoint refuses, times out or answers malformed, or the model writes no text in the whole turn | The stream ends with `error` `assistant_model_unavailable`; the user message is kept; the panel says the assistant can't reach its model and offers Try again. The rest of Keep is unaffected. |
+| Model endpoint refuses, times out or answers malformed, or the model writes no text in the whole turn | The stream ends with `error` `assistant_model_unavailable`; the user message is kept; the panel says the assistant can't reach its model and offers Try again, which replaces the failed attempt (section 4). The rest of Keep is unaffected. |
 | Turn over 90 seconds | `error` `assistant_timeout`; finished steps and the user message are kept. |
 | More than 12 tool calls | `error` `assistant_tool_limit`. |
 | Unknown or forbidden tool name from the model | Refused inside the turn; nothing is written. |
@@ -757,7 +779,8 @@ to another tenant's chats.
   context.
 - **Two model calls per chat.** One lists problems, one looks for habits. Results come
   back as arguments of a closed tool, so both SDKs work, and keep-api validates them.
-- **The problems call** gets the new messages and up to 10 earlier ones for context: the
+- **The problems call** gets the new messages, attempts that Try again replaced included
+  (section 4), and up to 10 earlier ones for context: the
   user's text, the screen's name, the steps, the answer's text, result titles, changes
   with their outcome, and the tool record (section 4). It also gets up to 150 listed
   problems, open ones first. It reports at most 3 problems, each naming the new message

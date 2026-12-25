@@ -2731,7 +2731,8 @@ Assistant-selected details settled while building (2026-12-08):
   on, and a failed status read counts as off.
 - **Cut-off streams.** A stream that ends without `done` shows that the answer was
   cut off and rereads the chat. A 404 when sending means the chat is gone (another
-  tab, or past 30 days). Try again sends a new message with a new `command_id`;
+  tab, or past 30 days). Try again sends a new message with a new `command_id` (since
+  2026-12-25 it replaces the failed one, below);
   transport retries keep the original one.
 - **Composer during a turn.** The message box stays editable while a turn runs, so
   the next message can be written; Send stays disabled until the turn ends.
@@ -2898,6 +2899,28 @@ Assistant-selected details of that change (2026-12-19):
   on the list.
 - **The data before the note.** A result that fits only without the note loses the note.
   The names are quoted inside the note, so a name can't read as part of its words.
+
+User request (2026-12-25):
+
+- **Try again replaces the failed message.** "If the agent request fails and the user presses
+  a button to retry, it should not just create a new message in the chat, it should replace
+  the old one." Until then the failed turn stayed in the chat and the model read the message
+  twice. The user approved the plan, with the details below.
+
+Assistant-selected details of that change (2026-12-25):
+
+- **Replaced on the server.** Hidden only in the panel, the failed message would return when
+  the chat is reopened and the model would still read it.
+- **Hidden, not deleted.** The review service lists what the assistant got wrong and learns
+  that from failed turns too. Deleting them would also free their place in the chat's order,
+  and a new message in a place the service has already passed is never reviewed.
+- **When nothing is replaced.** A turn that answered or prepared a change stays, because a cut
+  connection doesn't mean that the turn failed. One still marked running stays too: refusing
+  the retry would block it for up to two minutes after the Product API restarted.
+- **The place in the chat.** The retry stands at the end, also when the user wrote other
+  messages after the failure, because the model answers with everything before it.
+- **Contract.** Optional additions only: `replaces_message_id` in the message body and
+  `replaced_message_ids` in the `turn` event. No migration and no keep-domain change.
 
 Accepted risks: the model can misread a request or write a wrong filter, which
 server validation and previews built from current state expose before approval; a

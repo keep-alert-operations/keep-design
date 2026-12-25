@@ -1023,3 +1023,12 @@ and what the assistant knows about a user (REV-82).
     ("/dev/sda1") add no note; that other results, selected-alerts pages included, are
     unchanged; that a result that fits only without the note keeps its data and loses the
     note; and that a page of 100 selected alerts with the note stays within 24 KiB.
+44. **Try again replaces the failed attempt (REV-79).** Verify that after a turn that failed
+    and kept a step, Try again leaves the message once, without that step and its error, in
+    the panel, in the chat when it is read again and in what the model is given; that a
+    retried command replays the same `turn` event, `replaced_message_ids` included, without a
+    second model call; that a retry refused as busy keeps the one message with the newest
+    error, and the next Try again still replaces the first attempt; that a turn that answered,
+    one with a change card, one still marked running and a message of another chat stay, with
+    the retry added; that a body without the field has the fingerprint from before; and that
+    the review service still reads the replaced attempt and its error.
