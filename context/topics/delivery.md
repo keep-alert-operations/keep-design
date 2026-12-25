@@ -16,6 +16,7 @@ Deployment, OpenShift workloads, release artifacts, qualification, readiness and
 
 - What is needed before releasing to production?
 - How is the release manifest pinned?
+- Load test the system on an OpenShift cluster.
 
 ## Read first
 
@@ -56,6 +57,10 @@ Include each source's preamble and scope corrections, plus the selected sections
   - [Consequential decisions and release state](../../../keep-delivery/status/implementation-status.md#consequential-decisions-and-release-state)
 - [release-artifacts](../../../keep-delivery/docs/runbooks/release-artifacts.md) — implementation; preamble required.
   - Read the full source.
+- [load-testing-runbook](../../../keep-delivery/docs/runbooks/openshift-load-testing.md) — instruction; preamble required.
+  - [1. Files to take into the network](../../../keep-delivery/docs/runbooks/openshift-load-testing.md#1-files-to-take-into-the-network)
+  - [2. Topology and prerequisites](../../../keep-delivery/docs/runbooks/openshift-load-testing.md#2-topology-and-prerequisites)
+  - [9. Run the tests](../../../keep-delivery/docs/runbooks/openshift-load-testing.md#9-run-the-tests)
 - [verify-system](../../verification/verification-plan.md) — verification; preamble required.
   - [Cross-system acceptance](../../verification/verification-plan.md#cross-system-acceptance)
   - [Worker scope correction](../../verification/verification-plan.md#worker-scope-correction)
@@ -90,5 +95,6 @@ None listed; use `context.py find` for dated evidence.
 ## Verification checks
 
 - Read current delivery README/runbooks and manifest; record revisions, dirty state, images, migrations, configuration and executed evidence. Deployment authorization remains separate.
+- For a load test, follow the whole OpenShift load-testing runbook. The plan includes only its scope, prerequisites and test phases, not configuration, startup or judging results.
 
 Candidate context only: matching does not establish completeness. Read applicable workspace/repository instructions, resolve scope corrections, inspect actual code and callers, and expand when new dependencies or uncertainty appear. Requirements outside the selected topics remain binding.

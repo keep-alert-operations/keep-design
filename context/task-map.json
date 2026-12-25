@@ -217,7 +217,8 @@
         "openshift",
         "cutover",
         "cut over",
-        "rebuild the index"
+        "rebuild the index",
+        "load test"
       ],
       "openers": [],
       "show": [
@@ -1062,6 +1063,19 @@
       "sections": [],
       "intents": [
         "change",
+        "operate"
+      ],
+      "include_preamble": true
+    },
+    "load-testing-runbook": {
+      "path": "keep-delivery/docs/runbooks/openshift-load-testing.md",
+      "authority": "instruction",
+      "sections": [
+        "1. Files to take into the network",
+        "2. Topology and prerequisites",
+        "9. Run the tests"
+      ],
+      "intents": [
         "operate"
       ],
       "include_preamble": true
@@ -2871,7 +2885,8 @@
       "covers": "Deployment, OpenShift workloads, release artifacts, qualification, readiness and coordinated rollout.",
       "ask_like": [
         "What is needed before releasing to production?",
-        "How is the release manifest pinned?"
+        "How is the release manifest pinned?",
+        "Load test the system on an OpenShift cluster."
       ],
       "aliases": [
         "release qualification",
@@ -2883,7 +2898,10 @@
         "release artifact",
         "release manifest",
         "release to production",
-        "qualification"
+        "qualification",
+        "load test",
+        "stress test",
+        "soak test"
       ],
       "path_globs": [
         "keep-delivery/deploy/*",
@@ -2901,6 +2919,7 @@
         "delivery-readiness",
         "implementation-checkpoint",
         "release-artifacts",
+        "load-testing-runbook",
         "verify-system",
         "policy-delivery"
       ],
@@ -2927,7 +2946,8 @@
         "keep-delivery"
       ],
       "checks": [
-        "Read current delivery README/runbooks and manifest; record revisions, dirty state, images, migrations, configuration and executed evidence. Deployment authorization remains separate."
+        "Read current delivery README/runbooks and manifest; record revisions, dirty state, images, migrations, configuration and executed evidence. Deployment authorization remains separate.",
+        "For a load test, follow the whole OpenShift load-testing runbook. The plan includes only its scope, prerequisites and test phases, not configuration, startup or judging results."
       ]
     },
     {
