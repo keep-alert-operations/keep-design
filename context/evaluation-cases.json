@@ -963,6 +963,21 @@
       "expect_intent": "operate"
     },
     {
+      "id": "operate-load-test",
+      "task": "Load test the system",
+      "paths": [],
+      "topics": [],
+      "must_include_topics": [
+        "delivery"
+      ],
+      "must_exclude_topics": [],
+      "must_include_sources": [
+        "load-testing-runbook",
+        "reliability-gates"
+      ],
+      "expect_intent": "operate"
+    },
+    {
       "id": "operate-restore",
       "task": "Restore the database from last night's backup",
       "paths": [],
